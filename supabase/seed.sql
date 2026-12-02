@@ -1,0 +1,2 @@
+-- Local seed data (runs after migrations on `supabase db reset`).
+-- TODO(QA/KB): add sample documents here for local testing. Do not put real secrets or personal data.
