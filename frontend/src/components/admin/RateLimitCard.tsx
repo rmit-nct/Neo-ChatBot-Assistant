@@ -1,0 +1,108 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useT } from '@/i18n'
+import { api } from '@/lib/api'
+import type { RateLimit } from '@/lib/types'
+import { ErrorState } from './States'
+
+function RateLimitForm({ initial }: { initial: RateLimit }) {
+  const { t } = useT()
+  const queryClient = useQueryClient()
+  const [questions, setQuestions] = useState(String(initial.questions))
+  const [perMinutes, setPerMinutes] = useState(String(initial.perMinutes))
+
+  const mutation = useMutation({
+    mutationFn: (limit: RateLimit) => api.saveRateLimit(limit),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['rate-limit'], saved)
+      toast.success(t('limitSaved'))
+    },
+    onError: () => toast.error(t('error')),
+  })
+
+  const q = Number(questions)
+  const m = Number(perMinutes)
+  const valid = Number.isInteger(q) && q >= 1 && Number.isInteger(m) && m >= 1
+  const changed = q !== initial.questions || m !== initial.perMinutes
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!valid) return
+    mutation.mutate({ questions: q, perMinutes: m })
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+        <div className="space-y-2">
+          <Label htmlFor="rl-questions">{t('questions')}</Label>
+          <Input
+            id="rl-questions"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            value={questions}
+            onChange={(e) => setQuestions(e.target.value)}
+            className="h-11 w-full sm:w-32"
+            aria-invalid={!Number.isInteger(q) || q < 1}
+            aria-required="true"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="rl-minutes">{t('perMinutes')}</Label>
+          <Input
+            id="rl-minutes"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            value={perMinutes}
+            onChange={(e) => setPerMinutes(e.target.value)}
+            className="h-11 w-full sm:w-32"
+            aria-invalid={!Number.isInteger(m) || m < 1}
+            aria-required="true"
+          />
+        </div>
+      </div>
+      {!valid && (
+        <p className="text-sm text-destructive" role="alert">
+          {t('requiredFieldsMissing')}
+        </p>
+      )}
+      <Button type="submit" className="h-11" disabled={!valid || !changed || mutation.isPending}>
+        {mutation.isPending ? t('saving') : t('saveLimit')}
+      </Button>
+    </form>
+  )
+}
+
+export function RateLimitCard() {
+  const { t } = useT()
+  const query = useQuery({
+    queryKey: ['rate-limit'],
+    queryFn: api.getRateLimit,
+  })
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-6">
+      <h2 className="mb-4 text-base font-semibold">{t('rateLimitTitle')}</h2>
+      {query.isLoading ? (
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton className="h-11 w-32" />
+          <Skeleton className="h-11 w-24" />
+        </div>
+      ) : query.isError || !query.data ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : (
+        <RateLimitForm key={query.dataUpdatedAt} initial={query.data} />
+      )}
+    </section>
+  )
+}

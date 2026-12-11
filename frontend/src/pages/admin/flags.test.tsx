@@ -1,0 +1,55 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/supabase', () => ({
+  USE_MOCK: true,
+  env: {},
+  supabase: { auth: {} },
+}))
+
+import { api } from '@/lib/api'
+import { resetMockData, setMockLatency } from '@/lib/mock-api'
+import { FlagsPage } from '@/pages/admin/FlagsPage'
+import { renderWithProviders } from '@/test/utils'
+
+describe('flagged answers', () => {
+  beforeEach(() => {
+    setMockLatency(0)
+    resetMockData()
+  })
+
+  it('lists flags and opens the first open flag in the detail panel', async () => {
+    renderWithProviders(<FlagsPage />, { route: '/admin/flags' })
+
+    // The question shows in both the table row and the detail panel.
+    await waitFor(() =>
+      expect(screen.getAllByText('[Question placeholder 1]').length).toBeGreaterThan(0),
+    )
+    expect(screen.getByText('[Answer placeholder 1]')).toBeInTheDocument()
+    expect(screen.getByText('7 flags')).toBeInTheDocument()
+    expect(
+      screen.getByText('Flags are anonymous. No name, email or IP address is stored.'),
+    ).toBeInTheDocument()
+  })
+
+  it('marks the selected flag as resolved through the API', async () => {
+    const user = userEvent.setup()
+    const resolveSpy = vi.spyOn(api, 'resolveFlag')
+    renderWithProviders(<FlagsPage />, { route: '/admin/flags?flag=f2' })
+
+    await waitFor(() => expect(screen.getByText('[Answer placeholder 2]')).toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Mark as resolved' }))
+
+    await waitFor(() => expect(resolveSpy).toHaveBeenCalledWith('f2'))
+    await waitFor(async () => {
+      const flags = await api.listFlags()
+      expect(flags.find((f) => f.id === 'f2')?.status).toBe('resolved')
+    })
+    // The button disappears for a resolved flag.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument(),
+    )
+  })
+})
