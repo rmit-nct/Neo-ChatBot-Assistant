@@ -85,6 +85,26 @@ def test_hosted_preview_requires_explicit_public_faq_setting(client, offline, mo
     assert "excerpt" not in ask(client).json()["citations"][0]
 
 
+@pytest.mark.parametrize("question", ["NCT là gì?", "NCT la gi?", "Đăng ký ở đâu?"])
+def test_vietnamese_question_controls_prompt_and_fallback(client, question):
+    llm.complete.return_value = '{"status":"unknown"}'
+    assert ask(client, question=question).json()["answer"] == rag.FALLBACK_VI
+    assert "in Vietnamese" in llm.complete.await_args.args[0][0]["content"]
+
+
+def test_language_preference_and_off_topic_response(client):
+    llm.complete.return_value = '{"status":"off_topic"}'
+    assert ask(client, language="vi").json()["answer"] == rag.OFF_TOPIC_VI
+    assert ask(client, question="Who is Tâm?").json()["answer"] == rag.OFF_TOPIC
+    assert ask(client, language="other").status_code == 422
+
+
+def test_no_results_in_vietnamese(client, offline):
+    offline.match_chunks.return_value = []
+    assert ask(client, question="NCT có mấy ban?").json()["answer"] == rag.FALLBACK_VI
+    llm.complete.assert_not_awaited()
+
+
 @pytest.mark.parametrize(
     "raw",
     [
