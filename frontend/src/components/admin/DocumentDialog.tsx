@@ -86,7 +86,7 @@ export function DocumentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{initial ? t('editDocument') : t('newDocument')}</DialogTitle>
         </DialogHeader>
@@ -112,7 +112,7 @@ export function DocumentDialog({
             <Label htmlFor="doc-category">{t('category')}</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as DocCategory)}>
               <SelectTrigger id="doc-category" className="h-11 w-full">
-                <SelectValue />
+                <SelectValue placeholder={t(categoryLabelKeys[category])} />
               </SelectTrigger>
               <SelectContent>
                 {CATEGORIES.map((cat) => (
@@ -124,8 +124,9 @@ export function DocumentDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>{initial ? t('replaceFile') : t('sourceFile')}</Label>
+            <Label htmlFor="doc-file">{initial ? t('replaceFile') : t('sourceFile')}</Label>
             <FileDropZone
+              inputId="doc-file"
               fileName={file?.name ?? initial?.sourceFile ?? null}
               fileSize={file?.size}
               canClear={Boolean(file)}

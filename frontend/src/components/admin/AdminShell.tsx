@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FileText, Flag, LogOut, Menu, MessageSquare, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { signOut, useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
@@ -34,6 +35,7 @@ export function AdminShell() {
 
   async function handleSignOut() {
     await signOut()
+    toast.success(t('signedOut'))
     navigate('/admin/login')
   }
 
@@ -75,7 +77,7 @@ export function AdminShell() {
         </div>
         <div className={cn('flex-col lg:flex lg:flex-1', mobileMenuOpen ? 'flex' : 'hidden')}>
           <nav
-            aria-label={t('menu')}
+            aria-label={t('mainNavigation')}
             className="flex flex-col gap-1 px-2 pb-2 sm:grid sm:grid-cols-2 lg:flex"
           >
             {navItems.map(({ to, icon: Icon, label, badge }) => (

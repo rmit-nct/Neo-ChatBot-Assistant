@@ -75,7 +75,7 @@ export function LoginPage() {
 
           {/* Top-right language switcher */}
           <div className="relative z-10 flex justify-end">
-            <div className="rounded-lg bg-white/10 p-0.5 text-white [&_button]:text-white/80 [&_button[aria-pressed='true']]:bg-white/20 [&_button[aria-pressed='true']]:text-white">
+            <div className="bg-transparent rounded-lg text-white [&_button]:text-white/80 [&_button[aria-pressed='true']]:bg-white/20 [&_button[aria-pressed='true']]:text-white [&_button:hover]:text-white">
               <LanguageSwitch />
             </div>
           </div>

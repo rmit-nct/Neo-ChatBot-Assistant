@@ -37,8 +37,10 @@ export function EbPage() {
           <ErrorState onRetry={() => query.refetch()} />
         </div>
       ) : (
+        // Only remount on a *new* term, not after saving the current one: a new
+        // key would wipe the "fill the required fields" errors the user just triggered.
         <EbForm
-          key={JSON.stringify(query.data)}
+          key={`${query.data.term}|${query.data.effectiveFrom}`}
           initial={query.data}
           saving={saveMutation.isPending}
           onSave={(term) => saveMutation.mutate(term)}

@@ -112,6 +112,18 @@ export function DocumentsPage() {
 
   const hasFilters = search.trim().length > 0 || category !== 'all' || statusFilter !== 'all'
 
+  // Radix SelectValue renders its `placeholder`, not the selected item's text.
+  const categoryLabel =
+    category === 'all'
+      ? t('allCategories')
+      : t(categoryLabelKeys[category as keyof typeof categoryLabelKeys])
+  const statusLabel =
+    statusFilter === 'all'
+      ? t('allStatuses')
+      : statusFilter === 'indexed'
+        ? t('indexed')
+        : t('indexing')
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -142,7 +154,7 @@ export function DocumentsPage() {
         </div>
         <Select value={category} onValueChange={setCategory}>
           <SelectTrigger className="h-11 w-full sm:w-48" aria-label={t('category')}>
-            <SelectValue />
+            <SelectValue placeholder={categoryLabel} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('allCategories')}</SelectItem>
@@ -155,7 +167,7 @@ export function DocumentsPage() {
         </Select>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | DocStatus)}>
           <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t('status')}>
-            <SelectValue />
+            <SelectValue placeholder={statusLabel} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('allStatuses')}</SelectItem>

@@ -18,6 +18,7 @@ export function FileDropZone({
   fileName,
   fileSize,
   canClear = false,
+  inputId,
   onClear,
   onFile,
 }: {
@@ -25,6 +26,8 @@ export function FileDropZone({
   fileName: string | null
   fileSize?: number
   canClear?: boolean
+  /** Lets a visible `<Label htmlFor>` name the file picker; generated when omitted. */
+  inputId?: string
   onClear?: () => void
   onFile: (file: File) => void
 }) {
@@ -32,7 +35,8 @@ export function FileDropZone({
   const [dragOver, setDragOver] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const inputId = useId()
+  const generatedId = useId()
+  const id = inputId ?? generatedId
 
   function validateAndSelect(candidate: File) {
     if (!ALLOWED_EXT_RE.test(candidate.name)) {
@@ -104,15 +108,13 @@ export function FileDropZone({
           {fileError}
         </p>
       )}
-      <label htmlFor={inputId} className="sr-only">
-        {t('browseFiles')}
-      </label>
       <input
         ref={inputRef}
-        id={inputId}
+        id={id}
         type="file"
         accept={ACCEPTED_FILES}
         className="sr-only"
+        aria-label={t('browseFiles')}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           const selected = e.target.files?.[0]
           if (selected) validateAndSelect(selected)

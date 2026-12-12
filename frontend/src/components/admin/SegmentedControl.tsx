@@ -25,7 +25,10 @@ export function SegmentedControl<T extends string>({
     <fieldset
       aria-label={label}
       className={cn(
-        'inline-flex h-11 w-fit items-center rounded-lg border border-border bg-card p-0',
+        // `bg-card` sits in the same utility layer as utilities passed through
+        // `className`; a plain `bg-*` escape hatch loses on source order, so it
+        // is a variant that classes like `[&_button]:…` can override.
+        'inline-flex h-11 w-fit items-center rounded-lg border border-border bg-card p-0 [.bg-transparent_&]:bg-transparent',
         className,
       )}
     >
