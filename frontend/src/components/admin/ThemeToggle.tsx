@@ -19,16 +19,19 @@ export function ThemeToggle() {
           value: 'light',
           label: <Sun className="size-4" aria-hidden="true" />,
           ariaLabel: t('light'),
+          tooltip: t('light'),
         },
         {
           value: 'dark',
           label: <Moon className="size-4" aria-hidden="true" />,
           ariaLabel: t('dark'),
+          tooltip: t('dark'),
         },
         {
           value: 'system',
           label: <Monitor className="size-4" aria-hidden="true" />,
           ariaLabel: t('system'),
+          tooltip: t('system'),
         },
       ]}
     />

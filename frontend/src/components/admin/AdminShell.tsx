@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FileText, Flag, LogOut, Menu, MessageSquare, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+
+import { BrandMark } from '@/components/BrandMark'
 import { signOut, useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
@@ -48,12 +50,7 @@ export function AdminShell() {
       <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-nct-navy text-xl font-bold text-nct-amber"
-            >
-              N
-            </span>
+            <BrandMark className="size-10 shrink-0" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{t('appName')}</p>
               <p className="truncate text-xs text-muted-foreground">{t('admin')}</p>

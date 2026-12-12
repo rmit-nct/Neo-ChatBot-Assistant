@@ -4,9 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme static {
-  --color-nct-navy: #1f2844;
-  --color-nct-steel: #5095aa;
-  --color-nct-amber: #f8b73a;
+  --color-nct-navy: #202946;
+  --color-nct-steel: #4896ac;
+  --color-nct-amber: #fbb61b;
 }
 
 :root {
@@ -43,6 +43,7 @@
   --brand-light-blue: hsl(193.2 41% 47.8%);
   --brand-dark-blue: hsl(225.8 37.3% 20%);
   --brand-light-yellow: hsl(41.5 96.6% 54.5%);
+  --brand-white: hsl(212.7 64.7% 93.3%);
   --success: hsl(163 50% 32%);
   --warning: hsl(35 90% 32%);
 }
@@ -80,6 +81,7 @@
   --brand-light-blue: hsl(192.5 100% 77.5%);
   --brand-dark-blue: hsl(244.3 24.1% 11.4%);
   --brand-light-yellow: hsl(51.9 100% 56.3%);
+  --brand-white: hsl(210 62.5% 96.9%);
   --success: hsl(163 55% 60%);
   --warning: hsl(41 90% 62%);
 }
@@ -117,6 +119,7 @@
   --color-brand-steel: var(--brand-light-blue);
   --color-brand-navy: var(--brand-dark-blue);
   --color-brand-amber: var(--brand-light-yellow);
+  --color-brand-white: var(--brand-white);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --radius-sm: calc(var(--radius) - 4px);
