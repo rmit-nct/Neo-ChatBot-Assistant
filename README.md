@@ -5,7 +5,8 @@ club history, the current Executive Board (EB), departments, previous projects, 
 and events. Anyone can use it without logging in. Answers come from a small club knowledge base using
 retrieval-augmented generation (RAG) and always cite their source.
 
-> Status: project skeleton. Features are being built according to the team's Gantt plan.
+> **Private demo** · [Run NEO locally](docs/local-demo.md) to try bilingual search with a
+> local FAQ file and no provider key. See [hosted setup](docs/rag.md) for the separate RAG pipeline.
 
 ## Table of contents
 
@@ -187,9 +188,8 @@ Roles to assign: Backend RAG & AI, Backend API/DB & Admin, Frontend Chat UI, Fro
 
 ## Extra features
 
-_Planned (optional):_
-
-- Vietnamese and English questions and answers.
-- Discord bot that answers in a club channel through the same backend.
-
-_Describe each implemented extra feature here: what it does and how to try it._
+- The chat API handles English and Vietnamese. To override automatic language detection,
+  include `"language":"vi"` or `"language":"en"` in the chat request.
+- The [local demo](docs/local-demo.md) returns stored answers and can suggest more specific
+  questions for ambiguous requests. It omits admin and feedback controls.
+- A Discord bot using the same backend is an optional future feature.
