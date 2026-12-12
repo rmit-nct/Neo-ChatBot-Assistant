@@ -6,10 +6,12 @@ import { toast } from 'sonner'
 import { LanguageSwitch } from '@/components/admin/LanguageSwitch'
 import { ThemeToggle } from '@/components/admin/ThemeToggle'
 import { BrandMark } from '@/components/BrandMark'
+import { SiteBackground } from '@/components/SiteBackground'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/i18n'
 import { type ChatMessage, sendFeedback, sendQuestion } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { Citations } from './Citations'
 import { SuggestedQuestions } from './SuggestedQuestions'
 
@@ -20,6 +22,7 @@ export function ChatPage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [rated, setRated] = useState<Record<number, 'up' | 'down' | 'flag'>>({})
+  const [scrolled, setScrolled] = useState(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
   // Scroll to the newest message whenever the conversation changes.
@@ -82,14 +85,20 @@ export function ChatPage() {
   const canSend = input.trim().length > 0 && !loading
 
   return (
-    <main className="mx-auto flex h-dvh max-w-3xl flex-col gap-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+    <div className="flex h-dvh flex-col">
+      <SiteBackground />
+      <header
+        className={cn(
+          'z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-all duration-300 sm:px-6',
+          scrolled ? 'bg-background/85 shadow-sm backdrop-blur-md' : 'bg-transparent',
+        )}
+      >
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => window.location.reload()}
             aria-label={t('refreshPage')}
-            className="shrink-0 rounded-xl transition-opacity hover:opacity-80"
+            className="shrink-0 cursor-pointer rounded-xl transition-opacity hover:opacity-80"
           >
             <BrandMark className="size-10" />
           </button>
@@ -98,10 +107,15 @@ export function ChatPage() {
             <p className="text-sm text-muted-foreground">{t('chatSubtitle')}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <LanguageSwitch />
           <ThemeToggle />
-          <Button variant="outline" size="sm" className="h-11" asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-11 border-brand-navy/30 text-brand-navy hover:bg-brand-navy hover:text-brand-white dark:border-white/40 dark:text-white dark:hover:bg-white dark:hover:text-brand-navy"
+            asChild
+          >
             <Link to="/admin/documents">
               <Shield className="size-4" aria-hidden="true" />
               {t('admin')}
@@ -110,11 +124,31 @@ export function ChatPage() {
         </div>
       </header>
 
-      <section className="flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite">
+      <div aria-hidden="true" className="flex items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="h-px flex-1 bg-linear-to-r from-transparent via-brand-light-blue/40 to-brand-light-yellow/40" />
+        <div className="size-1.5 rotate-45 rounded-[1px] bg-brand-light-blue" />
+        <div className="h-px flex-1 bg-linear-to-l from-transparent via-brand-light-blue/40 to-brand-light-yellow/40" />
+      </div>
+
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-hidden p-4 sm:p-6 xl:max-w-6xl">
+      <section
+        className={cn(
+          'flex-1 space-y-4 overflow-y-auto pr-1',
+          messages.length === 0 && 'flex flex-col items-center justify-center',
+        )}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+        aria-live="polite"
+      >
         {messages.length === 0 && (
-          <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-6 text-center">
-            <BrandMark className="mx-auto size-12" />
-            <h2 className="mt-3 text-lg font-semibold">{t('chatWelcomeTitle')}</h2>
+          <div className="mx-auto w-full max-w-md rounded-3xl border border-border/50 bg-linear-to-br from-brand-light-blue/15 via-background/60 to-brand-light-yellow/10 p-6 text-center shadow-2xl backdrop-blur-xl sm:max-w-lg">
+            <BrandMark className="mx-auto size-20" />
+            <h2 className="mt-3 text-lg font-semibold text-foreground">
+              {t('chatWelcomeTitle')}
+            </h2>
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-2 h-1 w-16 rounded-full bg-linear-to-r from-brand-light-blue to-brand-light-yellow"
+            />
             <p className="mt-1 text-sm text-muted-foreground">{t('chatWelcomeBody')}</p>
             <div className="mt-5">
               <SuggestedQuestions onPick={(q) => void ask(q)} />
@@ -197,13 +231,14 @@ export function ChatPage() {
         <Button
           type="submit"
           size="icon"
-          className="size-11"
+          className="size-11 bg-brand-navy text-brand-white hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90"
           disabled={!canSend}
           aria-label={t('send')}
         >
           <SendHorizontal />
         </Button>
       </form>
-    </main>
+      </main>
+    </div>
   )
 }
