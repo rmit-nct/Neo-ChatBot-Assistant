@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 
 class ChatMessage(BaseModel):
@@ -22,3 +24,25 @@ class Citation(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     citations: list[Citation] = []
+
+
+class Decision(BaseModel):
+    """Internal chat model response. Source numbers refer only to the supplied passages."""
+
+    model_config = ConfigDict(strict=True, extra="forbid", str_strip_whitespace=True)
+
+    status: Literal["answered", "unknown", "off_topic"]
+    answer: str = Field(default="", max_length=2000)
+    sources: list[PositiveInt] = Field(default_factory=list, max_length=10)
+
+    @classmethod
+    def provider_format(cls) -> dict:
+        # Strict endpoints require all properties. Keep accepting shorter abstentions locally.
+        schema = cls.model_json_schema()
+        schema["required"] = list(schema["properties"])
+        for prop in schema["properties"].values():
+            prop.pop("default", None)
+        return {
+            "type": "json_schema",
+            "json_schema": {"name": "club_answer", "strict": True, "schema": schema},
+        }
