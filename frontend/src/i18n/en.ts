@@ -146,6 +146,7 @@ export const en = {
   questionPlaceholder: 'Type your question…',
   send: 'Send',
   thinking: 'Thinking…',
+  chatRateLimit: 'You’ve reached the question limit. Try again in {{seconds}} seconds.',
   chatError: 'Something went wrong. Please try again.',
   sources: 'Sources',
   openSource: 'Open source',

@@ -10,7 +10,7 @@ import { SiteBackground } from '@/components/SiteBackground'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/i18n'
-import { type ChatMessage, sendFeedback, sendQuestion } from '@/lib/api'
+import { ChatLimitError, type ChatMessage, sendFeedback, sendQuestion } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Citations } from './Citations'
 import { SuggestedQuestions } from './SuggestedQuestions'
@@ -49,8 +49,12 @@ export function ChatPage() {
           question: trimmed,
         },
       ])
-    } catch {
-      setMessages((m) => [...m, { role: 'assistant', content: t('chatError') }])
+    } catch (error) {
+      const content =
+        error instanceof ChatLimitError
+          ? t('chatRateLimit', { seconds: error.seconds })
+          : t('chatError')
+      setMessages((m) => [...m, { role: 'assistant', content }])
     } finally {
       setLoading(false)
     }
@@ -166,7 +170,7 @@ export function ChatPage() {
                   : 'w-fit max-w-[85%] space-y-2 rounded-xl border border-border bg-card px-4 py-3'
               }
             >
-              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              <p className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{m.content}</p>
 
               {m.role === 'assistant' && <Citations citations={m.citations} />}
 
@@ -225,6 +229,7 @@ export function ChatPage() {
 
         <form onSubmit={onSubmit} className="flex gap-2">
           <Input
+            maxLength={1000}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('questionPlaceholder')}
