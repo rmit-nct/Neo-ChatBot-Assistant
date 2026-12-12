@@ -92,10 +92,35 @@ def test_vietnamese_question_controls_prompt_and_fallback(client, question):
     assert "in Vietnamese" in llm.complete.await_args.args[0][0]["content"]
 
 
+def test_prompt_and_refusal_follow_each_question_even_after_a_language_switch(client):
+    llm.complete.return_value = '{"status":"off_topic"}'
+    history = []
+    for question, language, expected in [
+        ("Write a poem about the moon.", "English", rag.OFF_TOPIC),
+        ("Viết thơ về mặt trăng.", "Vietnamese", rag.OFF_TOPIC_VI),
+        ("Could you write a poem about Hà Nội?", "English", rag.OFF_TOPIC),
+    ]:
+        reply = ask(client, question=question, history=history).json()
+        assert reply["answer"] == expected
+        assert f"Write the answer in {language}" in llm.complete.await_args.args[0][0]["content"]
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": reply["answer"]})
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["NCT thanh lap nam nao?", "Ai la chu nhiem NCT?", "Can lam gi de dang ki?"],
+)
+def test_unaccented_vietnamese_with_no_matching_source(client, offline, question):
+    offline.match_chunks.return_value = []
+    assert ask(client, question=question).json()["answer"] == rag.FALLBACK_VI
+
+
 def test_language_preference_and_off_topic_response(client):
     llm.complete.return_value = '{"status":"off_topic"}'
     assert ask(client, language="vi").json()["answer"] == rag.OFF_TOPIC_VI
     assert ask(client, question="Who is Tâm?").json()["answer"] == rag.OFF_TOPIC
+    assert ask(client, question="Can Tâm join NCT?").json()["answer"] == rag.OFF_TOPIC
     assert ask(client, language="other").status_code == 422
 
 

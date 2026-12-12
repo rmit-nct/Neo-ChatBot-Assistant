@@ -51,6 +51,23 @@ def test_local_mode_routes_only_to_local_index(faq, monkeypatch):
         assert client.get("/health", headers={"Host": "third-party.example"}).status_code == 400
 
 
+def test_each_turn_selects_the_matching_answer_and_citation_language(faq):
+    history = []
+    with TestClient(create_app(faq=faq), base_url="http://localhost") as client:
+        for question, expected, lang in [
+            ("Is there a membership fee?", "Free for students.", "en"),
+            ("Có mất phí không?", "Miễn phí cho sinh viên.", "vi"),
+            ("Is there a membership fee?", "Free for students.", "en"),
+            ("Co mat phi khong?", "Miễn phí cho sinh viên.", "vi"),
+        ]:
+            reply = client.post("/api/chat", json={"question": question, "history": history})
+            assert reply.status_code == 200
+            assert reply.json()["answer"] == expected
+            assert reply.json()["citations"][0]["section"] == f"010-{lang} / membership"
+            history.append({"role": "user", "content": question})
+            history.append({"role": "assistant", "content": expected})
+
+
 def test_english_question_can_select_paired_translation(faq):
     response = faq.answer(ChatRequest(question="IS THERE A MEMBERSHIP FEE", language="vi"))
     assert response.answer == "Miễn phí cho sinh viên."

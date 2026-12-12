@@ -39,13 +39,27 @@ For answered, list only the numbers of sources that actually support the answer.
 
 
 def detect_language(question: str) -> str:
-    """Small EN/VI heuristic for callers without a language preference."""
-    text = unicodedata.normalize("NFC", question.casefold())
-    if re.match(r"^(who|what|where|when|why|how|can|does|is|tell me)\b", text):
-        return "en"  # English questions may include Vietnamese names.
-    if re.search(r"[đăâêôơưàáãèéìíòóõùúýĩũạ-ỹ]", text):
+    """Infer the language of this turn, independently of conversation history."""
+    text = unicodedata.normalize("NFC", question.casefold()).strip()
+    # English questions often contain Vietnamese names or place names.
+    if re.match(
+        r"^(?:(?:hi|hey|hello|please)\W+)*(?:who|what|where|when|why|how|which|do|does|did|"
+        r"is|are|was|were|could|would|should|tell me|info about)\b",
+        text,
+    ):
+        return "en"
+    # Common question words and phrases survive typing without Vietnamese accents.
+    # Avoid treating ambiguous words like "ai" or "can" alone as language markers.
+    if re.search(
+        r"\b(?:gi|nao|nhung|khong|duoc|cua|o dau|bao nhieu|tai sao|lam sao|ai la|la ai|"
+        r"cho (?:minh|em|toi)|minh (?:hoi|muon)|dang k[yi]|tham gia|thanh lap|thanh vien|"
+        r"chu nhiem|hoat dong|su kien|lien he|cau lac bo|gioi thieu|xin chao)\b",
+        text,
+    ):
         return "vi"
-    if re.search(r"\b(la gi|o dau|the nao|khi nao|bao nhieu|tham gia|dang ky|clb)\b", text):
+    if re.match(r"^can\b", text):
+        return "en"
+    if re.search(r"\bclb\b|[đăâêôơưàáãèéìíòóõùúýĩũạ-ỹ]", text):
         return "vi"
     return "en"
 
@@ -115,8 +129,9 @@ async def answer(request: ChatRequest, store: KnowledgeBaseStore) -> ChatRespons
 
     language = "Vietnamese" if vi else "English"
     instruction = (
-        f"Write the answer in {language}. Prefer evidence in {language} when equally "
-        "relevant. Preserve official names and translate only supported facts."
+        f"Write the answer in {language} even if the history or sources use another language. "
+        f"Prefer evidence in {language} when equally relevant. "
+        "Preserve official names and translate only supported facts."
     )
     payload = {
         "question": request.question,
