@@ -108,7 +108,7 @@ export function DashboardPage() {
               className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent/50"
             >
               <p className="text-xs font-medium text-muted-foreground">{t('kpiOpenFlags')}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-destructive">
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-destructive-text">
                 {openFlagsCount}
               </p>
             </Link>
@@ -177,7 +177,7 @@ export function DashboardPage() {
                             {flag.documentTitle}
                           </span>
                         </span>
-                        <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                        <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive-text">
                           {t('flagCountLabel', { count: flag.flagCount })}
                         </span>
                       </Link>

@@ -87,7 +87,8 @@ export function RankedBars({
   const max = Math.max(...data.map((d) => d.value), 1)
   return (
     <figure className="space-y-2">
-      <div role="img" aria-label={ariaLabel} className="space-y-2">
+      <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+        <legend className="sr-only">{ariaLabel}</legend>
         {data.map((d) =>
           d.href ? (
             <Link
@@ -125,7 +126,7 @@ export function RankedBars({
             </div>
           ),
         )}
-      </div>
+      </fieldset>
       <figcaption className="sr-only">{summary}</figcaption>
     </figure>
   )

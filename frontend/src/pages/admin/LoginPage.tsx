@@ -206,7 +206,7 @@ export function LoginPage() {
           <div className="mt-8 flex items-center justify-between gap-2 sm:mt-0">
             <Link
               to="/"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-nct-steel px-4 py-2 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-nct-steel/90 sm:absolute sm:bottom-6 sm:left-6"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-nct-navy px-4 py-2 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-nct-navy/90 sm:absolute sm:bottom-6 sm:left-6"
             >
               <MessageSquare className="size-3.5" aria-hidden="true" />
               {t('backToChatbot')}

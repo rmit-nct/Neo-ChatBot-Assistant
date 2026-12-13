@@ -19,7 +19,7 @@ function makeDocuments(): Document[] {
   return [
     {
       id: 'd1',
-      title: '[Document title] About the club',
+      title: 'NCT club overview',
       category: 'about',
       sourceFile: 'about.pdf',
       updatedAt: isoDaysAgo(30),
@@ -27,7 +27,7 @@ function makeDocuments(): Document[] {
     },
     {
       id: 'd2',
-      title: '[Document title] Club history',
+      title: 'Club history 2019–2026',
       category: 'history',
       sourceFile: 'history.docx',
       updatedAt: isoDaysAgo(21),
@@ -35,7 +35,7 @@ function makeDocuments(): Document[] {
     },
     {
       id: 'd3',
-      title: '[Document title] EB structure',
+      title: 'Executive Board 2026–2027',
       category: 'EB',
       sourceFile: 'eb.md',
       updatedAt: isoDaysAgo(0),
@@ -43,7 +43,7 @@ function makeDocuments(): Document[] {
     },
     {
       id: 'd4',
-      title: '[Document title] Departments',
+      title: 'Department handbook',
       category: 'departments',
       sourceFile: 'departments.pdf',
       updatedAt: isoDaysAgo(14),
@@ -51,7 +51,7 @@ function makeDocuments(): Document[] {
     },
     {
       id: 'd5',
-      title: '[Document title] Projects 2026',
+      title: 'Project archive 2026',
       category: 'projects',
       sourceFile: 'projects.pdf',
       updatedAt: isoDaysAgo(7),
@@ -59,7 +59,7 @@ function makeDocuments(): Document[] {
     },
     {
       id: 'd6',
-      title: '[Document title] Events and joining',
+      title: 'Events and recruitment guide',
       category: 'events',
       sourceFile: 'events.docx',
       updatedAt: isoDaysAgo(3),
@@ -70,38 +70,38 @@ function makeDocuments(): Document[] {
 
 function makeEbTerm(): EbTerm {
   return {
-    term: '2025-2026',
+    term: '2026-2027',
     effectiveFrom: isoDaysAgo(90),
     members: [
       {
         id: 'm1',
-        fullName: '[Full name]',
+        fullName: 'Mai Anh Nguyen',
         role: 'President',
-        department: '[Department]',
+        department: 'Executive Board',
       },
       {
         id: 'm2',
-        fullName: '[Full name]',
+        fullName: 'Quoc Bao Tran',
         role: 'Vice President',
-        department: '[Department]',
+        department: 'Executive Board',
       },
       {
         id: 'm3',
-        fullName: '[Full name]',
+        fullName: 'Thao Linh Pham',
         role: 'Secretary',
-        department: '[Department]',
+        department: 'Design',
       },
       {
         id: 'm4',
-        fullName: '[Full name]',
+        fullName: 'Gia Huy Le',
         role: 'Treasurer',
-        department: '[Department]',
+        department: 'Finance',
       },
       {
         id: 'm5',
-        fullName: '[Full name]',
+        fullName: 'Ngoc Han Vu',
         role: 'Head of Tech',
-        department: '[Department]',
+        department: 'Technology',
       },
     ],
   }
@@ -111,21 +111,23 @@ function makeFlags(): Flag[] {
   return [
     {
       id: 'f1',
-      question: '[Question placeholder 1]',
-      answer: '[Answer placeholder 1]',
-      documentId: 'd1',
-      documentTitle: '[Document title] About the club',
-      section: 'Intro',
+      question: 'Who is the current president of NCT?',
+      answer:
+        'The current president is Mai Anh Nguyen. She has led the club since the 2026–2027 term.',
+      documentId: 'd3',
+      documentTitle: 'Executive Board 2026–2027',
+      section: 'President',
       flagCount: 7,
       status: 'open',
       flaggedAt: isoDaysAgo(1),
     },
     {
       id: 'f2',
-      question: '[Question placeholder 2]',
-      answer: '[Answer placeholder 2]',
+      question: 'When did NCT start?',
+      answer:
+        'NCT was founded in 2019 and has run club projects and bonding events every year since.',
       documentId: 'd2',
-      documentTitle: '[Document title] Club history',
+      documentTitle: 'Club history 2019–2026',
       section: '2019',
       flagCount: 5,
       status: 'open',
@@ -133,10 +135,10 @@ function makeFlags(): Flag[] {
     },
     {
       id: 'f3',
-      question: '[Question placeholder 3]',
-      answer: '[Answer placeholder 3]',
+      question: 'What projects has NCT run?',
+      answer: 'Recent projects include Tết Camp, the Design Jam and the annual club zine.',
       documentId: 'd5',
-      documentTitle: '[Document title] Projects 2026',
+      documentTitle: 'Project archive 2026',
       section: 'Timeline',
       flagCount: 3,
       status: 'open',
@@ -144,10 +146,11 @@ function makeFlags(): Flag[] {
     },
     {
       id: 'f4',
-      question: '[Question placeholder 4]',
-      answer: '[Answer placeholder 4]',
+      question: 'Which department handles technology?',
+      answer:
+        'The Technology department builds NCT Hub, internal tools and the club data workflow.',
       documentId: 'd4',
-      documentTitle: '[Document title] Departments',
+      documentTitle: 'Department handbook',
       section: 'Tech',
       flagCount: 2,
       status: 'resolved',
@@ -155,10 +158,11 @@ function makeFlags(): Flag[] {
     },
     {
       id: 'f5',
-      question: '[Question placeholder 5]',
-      answer: '[Answer placeholder 5]',
+      question: 'How do I join NCT?',
+      answer:
+        'Applications open in August. The recruitment guide lists the timeline, departments and interview steps.',
       documentId: 'd6',
-      documentTitle: '[Document title] Events and joining',
+      documentTitle: 'Events and recruitment guide',
       section: 'How to join',
       flagCount: 1,
       status: 'resolved',

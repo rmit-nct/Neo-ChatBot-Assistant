@@ -24,9 +24,13 @@ describe('flagged answers', () => {
 
     // The question shows in both the table row and the detail panel.
     await waitFor(() =>
-      expect(screen.getAllByText('[Question placeholder 1]').length).toBeGreaterThan(0),
+      expect(screen.getAllByText('Who is the current president of NCT?').length).toBeGreaterThan(0),
     )
-    expect(screen.getByText('[Answer placeholder 1]')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'The current president is Mai Anh Nguyen. She has led the club since the 2026–2027 term.',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('7 flags')).toBeInTheDocument()
     expect(
       screen.getByText('Flags are anonymous. No name, email or IP address is stored.'),
@@ -38,7 +42,13 @@ describe('flagged answers', () => {
     const resolveSpy = vi.spyOn(api, 'resolveFlag')
     renderWithProviders(<FlagsPage />, { route: '/admin/flags?flag=f2' })
 
-    await waitFor(() => expect(screen.getByText('[Answer placeholder 2]')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'NCT was founded in 2019 and has run club projects and bonding events every year since.',
+        ),
+      ).toBeInTheDocument(),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Mark as resolved' }))
 

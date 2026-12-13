@@ -35,7 +35,7 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
   const { t } = useT()
   return (
     <div className="flex flex-col items-center gap-3 p-10 text-center">
-      <p className="text-destructive" role="alert">
+      <p className="text-destructive-text" role="alert">
         {t('error')}
       </p>
       <Button variant="outline" onClick={onRetry} className="h-11">

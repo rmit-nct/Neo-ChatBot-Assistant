@@ -103,7 +103,7 @@ export function DocumentDialog({
               aria-describedby={titleInvalid ? 'doc-title-error' : undefined}
             />
             {titleInvalid && (
-              <p id="doc-title-error" className="text-sm text-destructive">
+              <p id="doc-title-error" className="text-sm text-destructive-text">
                 {t('requiredFieldsMissing')}
               </p>
             )}

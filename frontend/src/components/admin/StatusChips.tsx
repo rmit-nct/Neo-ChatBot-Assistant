@@ -9,7 +9,7 @@ export function DocStatusChip({ status }: { status: DocStatus }) {
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        indexed ? 'bg-success/15 text-success' : 'bg-brand-amber/25 text-warning',
+        indexed ? 'bg-success/15 text-success-text' : 'bg-brand-amber/25 text-warning',
       )}
     >
       <span
@@ -28,7 +28,7 @@ export function FlagStatusChip({ status }: { status: FlagStatus }) {
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
-        open ? 'bg-destructive/10 text-destructive' : 'text-success',
+        open ? 'bg-destructive/10 text-destructive-text' : 'text-success-text',
       )}
     >
       {open && <span aria-hidden="true" className="size-1.5 rounded-full bg-destructive" />}

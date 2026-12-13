@@ -247,7 +247,7 @@ export function DocumentsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-11 text-destructive hover:text-destructive"
+                        className="size-11 text-destructive-text hover:text-destructive-text"
                         aria-label={`${t('delete')}: ${doc.title}`}
                         onClick={() => setDeleting(doc)}
                       >

@@ -44,7 +44,9 @@
   --brand-dark-blue: hsl(225.8 37.3% 20%);
   --brand-light-yellow: hsl(41.5 96.6% 54.5%);
   --success: hsl(163 50% 32%);
+  --success-text: #1f6b55;
   --warning: hsl(35 90% 32%);
+  --destructive-text: #b42318;
 }
 
 .dark {
@@ -81,7 +83,9 @@
   --brand-dark-blue: hsl(244.3 24.1% 11.4%);
   --brand-light-yellow: hsl(51.9 100% 56.3%);
   --success: hsl(163 55% 60%);
+  --success-text: hsl(163 55% 72%);
   --warning: hsl(41 90% 62%);
+  --destructive-text: hsl(0 90% 76%);
 }
 
 @theme inline {
@@ -118,7 +122,9 @@
   --color-brand-navy: var(--brand-dark-blue);
   --color-brand-amber: var(--brand-light-yellow);
   --color-success: var(--success);
+  --color-success-text: var(--success-text);
   --color-warning: var(--warning);
+  --color-destructive-text: var(--destructive-text);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

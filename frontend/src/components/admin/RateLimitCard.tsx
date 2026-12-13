@@ -72,7 +72,7 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
         </div>
       </div>
       {!valid && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-text" role="alert">
           {t('requiredFieldsMissing')}
         </p>
       )}

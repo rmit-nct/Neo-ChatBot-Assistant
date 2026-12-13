@@ -14,7 +14,7 @@ import { renderWithProviders } from '@/test/utils'
 
 async function renderLoaded() {
   renderWithProviders(<EbPage />)
-  await waitFor(() => expect(screen.getByLabelText('Term')).toHaveValue('2025-2026'))
+  await waitFor(() => expect(screen.getByLabelText('Term')).toHaveValue('2026-2027'))
 }
 
 describe('current EB form', () => {
@@ -34,13 +34,13 @@ describe('current EB form', () => {
 
     const term = screen.getByLabelText('Term')
     await user.clear(term)
-    await user.type(term, '2026-2027')
+    await user.type(term, '2027-2028')
 
     const save = screen.getByRole('button', { name: 'Save and re-index' })
     expect(save).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
-    expect(term).toHaveValue('2025-2026')
+    expect(term).toHaveValue('2026-2027')
     expect(save).toBeDisabled()
   })
 

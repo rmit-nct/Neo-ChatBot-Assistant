@@ -225,7 +225,7 @@ export function EbForm({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11 text-destructive hover:text-destructive"
+                      className="size-11 text-destructive-text hover:text-destructive-text"
                       aria-label={`${t('remove')}: ${member.role || member.id}`}
                       onClick={() => removeMember(member.id)}
                     >
@@ -245,7 +245,7 @@ export function EbForm({
       </Button>
 
       {invalid && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-text" role="alert">
           {t('requiredFieldsMissing')}
         </p>
       )}

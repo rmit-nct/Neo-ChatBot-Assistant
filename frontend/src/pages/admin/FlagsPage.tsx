@@ -190,7 +190,7 @@ export function FlagsPage() {
             {selected ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
+                  <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive-text">
                     {t('flagCountLabel', { count: selected.flagCount })}
                   </span>
                   <FlagStatusChip status={selected.status} />

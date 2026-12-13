@@ -104,7 +104,7 @@ export function FileDropZone({
         </button>
       )}
       {fileError && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive-text" role="alert">
           {fileError}
         </p>
       )}

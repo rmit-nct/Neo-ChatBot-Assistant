@@ -26,7 +26,7 @@ describe('documents table', () => {
     expect(screen.getByRole('heading', { name: 'Documents' })).toBeInTheDocument()
 
     await waitFor(() => expect(rows()).toHaveLength(6))
-    expect(screen.getByText('[Document title] About the club')).toBeInTheDocument()
+    expect(screen.getByText('NCT club overview')).toBeInTheDocument()
     // Status chips are text, never colour alone.
     expect(screen.getByText('Indexing')).toBeInTheDocument()
     expect(screen.getAllByText('Indexed').length).toBeGreaterThan(0)
@@ -52,7 +52,7 @@ describe('documents table', () => {
     await user.click(await screen.findByRole('option', { name: 'projects' }))
 
     await waitFor(() => expect(rows()).toHaveLength(1))
-    expect(rows()[0]).toHaveTextContent('[Document title] Projects 2026')
+    expect(rows()[0]).toHaveTextContent('Project archive 2026')
 
     await user.type(screen.getByRole('searchbox', { name: 'Search by title' }), 'zzz')
     await waitFor(() =>
@@ -81,12 +81,12 @@ describe('documents table', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Edit: [Document title] Club history',
+        name: 'Edit: Club history 2019–2026',
       }),
     )
 
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText('Title')).toHaveValue('[Document title] Club history')
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Club history 2019–2026')
     expect(within(dialog).getByText('history.docx')).toBeInTheDocument()
     expect(within(dialog).getByText('Edit document')).toBeInTheDocument()
   })
