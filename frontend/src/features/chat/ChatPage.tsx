@@ -131,113 +131,116 @@ export function ChatPage() {
       </div>
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-hidden p-4 sm:p-6 xl:max-w-6xl">
-      <section
-        className={cn(
-          'flex-1 space-y-4 overflow-y-auto pr-1',
-          messages.length === 0 && 'flex flex-col items-center justify-center',
-        )}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
-        aria-live="polite"
-      >
-        {messages.length === 0 && (
-          <div className="mx-auto w-full max-w-md rounded-3xl border border-border/50 bg-linear-to-br from-brand-light-blue/15 via-background/60 to-brand-light-yellow/10 p-6 text-center shadow-2xl backdrop-blur-xl sm:max-w-lg">
-            <BrandMark className="mx-auto size-20" />
-            <h2 className="mt-3 text-lg font-semibold text-foreground">
-              {t('chatWelcomeTitle')}
-            </h2>
-            <div
-              aria-hidden="true"
-              className="mx-auto mt-2 h-1 w-16 rounded-full bg-linear-to-r from-brand-light-blue to-brand-light-yellow"
-            />
-            <p className="mt-1 text-sm text-muted-foreground">{t('chatWelcomeBody')}</p>
-            <div className="mt-5">
-              <SuggestedQuestions onPick={(q) => void ask(q)} />
-            </div>
-          </div>
-        )}
-
-        {messages.map((m, i) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: messages are append-only
-            key={i}
-            className={
-              m.role === 'user'
-                ? 'ml-auto w-fit max-w-[85%] rounded-xl bg-nct-navy px-4 py-2.5 text-brand-white'
-                : 'w-fit max-w-[85%] space-y-2 rounded-xl border border-border bg-card px-4 py-3'
-            }
-          >
-            <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
-
-            {m.role === 'assistant' && <Citations citations={m.citations} />}
-
-            {m.role === 'assistant' && m.question && (
-              <div className="flex items-center gap-1 pt-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={Boolean(rated[i])}
-                  aria-label={t('helpful')}
-                  onClick={() => void rate(i, m, 'up')}
-                  className={rated[i] === 'up' ? 'text-success' : 'text-muted-foreground'}
-                >
-                  <ThumbsUp className="size-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={Boolean(rated[i])}
-                  aria-label={t('notHelpful')}
-                  onClick={() => void rate(i, m, 'down')}
-                  className={rated[i] === 'down' ? 'text-warning' : 'text-muted-foreground'}
-                >
-                  <ThumbsDown className="size-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={Boolean(rated[i])}
-                  aria-label={t('flagAnswer')}
-                  onClick={() => void rate(i, m, 'flag')}
-                  className={rated[i] === 'flag' ? 'text-destructive' : 'text-muted-foreground'}
-                >
-                  <Flag className="size-3.5" aria-hidden="true" />
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
-
-        {loading && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
-            <span className="size-2.5 animate-pulse rounded-full bg-brand-steel" aria-hidden="true" />
-            {t('thinking')}
-          </p>
-        )}
-
-        <div ref={bottomRef} />
-      </section>
-
-      <form onSubmit={onSubmit} className="flex gap-2">
-        <Input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={t('questionPlaceholder')}
-          aria-label={t('questionPlaceholder')}
-          className="h-11"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          className="size-11 bg-brand-navy text-brand-white hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90"
-          disabled={!canSend}
-          aria-label={t('send')}
+        <section
+          className={cn(
+            'flex-1 space-y-4 overflow-y-auto pr-1',
+            messages.length === 0 && 'flex flex-col items-center justify-center',
+          )}
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
+          aria-live="polite"
         >
-          <SendHorizontal />
-        </Button>
-      </form>
+          {messages.length === 0 && (
+            <div className="mx-auto w-full max-w-md rounded-3xl border border-border/50 bg-linear-to-br from-brand-light-blue/15 via-background/60 to-brand-light-yellow/10 p-6 text-center shadow-2xl backdrop-blur-xl sm:max-w-lg">
+              <BrandMark className="mx-auto size-20" />
+              <h2 className="mt-3 text-lg font-semibold text-foreground">
+                {t('chatWelcomeTitle')}
+              </h2>
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-2 h-1 w-16 rounded-full bg-linear-to-r from-brand-light-blue to-brand-light-yellow"
+              />
+              <p className="mt-1 text-sm text-muted-foreground">{t('chatWelcomeBody')}</p>
+              <div className="mt-5">
+                <SuggestedQuestions onPick={(q) => void ask(q)} />
+              </div>
+            </div>
+          )}
+
+          {messages.map((m, i) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: messages are append-only
+              key={i}
+              className={
+                m.role === 'user'
+                  ? 'ml-auto w-fit max-w-[85%] rounded-xl bg-nct-navy px-4 py-2.5 text-brand-white'
+                  : 'w-fit max-w-[85%] space-y-2 rounded-xl border border-border bg-card px-4 py-3'
+              }
+            >
+              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+
+              {m.role === 'assistant' && <Citations citations={m.citations} />}
+
+              {m.role === 'assistant' && m.question && (
+                <div className="flex items-center gap-1 pt-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={Boolean(rated[i])}
+                    aria-label={t('helpful')}
+                    onClick={() => void rate(i, m, 'up')}
+                    className={rated[i] === 'up' ? 'text-success' : 'text-muted-foreground'}
+                  >
+                    <ThumbsUp className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={Boolean(rated[i])}
+                    aria-label={t('notHelpful')}
+                    onClick={() => void rate(i, m, 'down')}
+                    className={rated[i] === 'down' ? 'text-warning' : 'text-muted-foreground'}
+                  >
+                    <ThumbsDown className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={Boolean(rated[i])}
+                    aria-label={t('flagAnswer')}
+                    onClick={() => void rate(i, m, 'flag')}
+                    className={rated[i] === 'flag' ? 'text-destructive' : 'text-muted-foreground'}
+                  >
+                    <Flag className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {loading && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+              <span
+                className="size-2.5 animate-pulse rounded-full bg-brand-steel"
+                aria-hidden="true"
+              />
+              {t('thinking')}
+            </p>
+          )}
+
+          <div ref={bottomRef} />
+        </section>
+
+        <form onSubmit={onSubmit} className="flex gap-2">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={t('questionPlaceholder')}
+            aria-label={t('questionPlaceholder')}
+            className="h-11"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            className="size-11 bg-brand-navy text-brand-white hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90"
+            disabled={!canSend}
+            aria-label={t('send')}
+          >
+            <SendHorizontal />
+          </Button>
+        </form>
       </main>
     </div>
   )
