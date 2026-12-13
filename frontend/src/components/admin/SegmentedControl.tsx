@@ -4,6 +4,10 @@ import { cn } from '@/lib/utils'
 interface Option<T extends string> {
   value: T
   label: ReactNode
+  /** Visible tooltip bubble shown on hover/focus, e.g. the full label. */
+  tooltip?: ReactNode
+  /** Native hover tooltip, e.g. the full language name. */
+  title?: string
   /** Accessible name when `label` is only an icon. */
   ariaLabel?: string
 }
@@ -38,15 +42,24 @@ export function SegmentedControl<T extends string>({
           type="button"
           aria-pressed={value === option.value}
           aria-label={option.ariaLabel}
+          title={option.title}
           onClick={() => onChange(option.value)}
           className={cn(
-            'flex h-full min-w-11 items-center justify-center rounded-lg px-3 text-sm font-medium',
+            'group relative flex h-full min-w-11 items-center justify-center rounded-lg px-3 text-sm font-medium',
             value === option.value
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {option.label}
+          {option.tooltip && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-full left-1/2 z-20 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              {option.tooltip}
+            </span>
+          )}
         </button>
       ))}
     </fieldset>
