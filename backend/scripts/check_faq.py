@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.services import kb_store, llm
 from app.services.passages import parse_document
+from app.services.rag import detect_language
 from app.services.rate_limit import ChatLimiter
 from scripts.prepare_faq import prepare
 from tests.fakes import ADMIN_TOKEN, FakeStore
@@ -76,6 +77,8 @@ def check(path: Path) -> int:
 
         for doc_id, passage in cases:
             question = passage.content.splitlines()[0]
+            if detect_language(question) != passage.section.split()[0].split("-")[1]:
+                raise ValueError(f"Language mismatch for {passage.section}.")
             response = client.post("/api/chat", json={"question": question})
             response.raise_for_status()
             expected = {

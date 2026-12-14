@@ -1,5 +1,8 @@
 # RAG backend checklist
 
+For a laptop demonstration with a real search model and no hosted services, follow
+[the private demo guide](local-demo.md). Keep the hosted index separate.
+
 ## Gantt 3.2 · Prepare club FAQ data
 
 Run these commands separately from `backend` after `uv sync --locked`. The first is a local

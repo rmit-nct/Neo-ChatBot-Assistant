@@ -1,5 +1,7 @@
 // Talks only to our FastAPI backend. The browser never calls OpenRouter or sees any secret key.
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+export const localFAQ =
+  document.querySelector('meta[name="neo-mode"]')?.getAttribute('content') === 'local-faq'
+const API_URL = localFAQ ? '' : (import.meta.env.VITE_API_URL ?? '')
 
 export { adminApi as api } from './admin-api'
 
@@ -16,11 +18,13 @@ export type ChatMessage = {
   content: string
   citations?: Citation[]
   question?: string
+  suggestions?: string[]
 }
 
 export type ChatResponse = {
   answer: string
   citations: Citation[]
+  suggestions?: string[]
 }
 
 export type FeedbackPayload = {

@@ -12,6 +12,7 @@ class ChatRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=1000)
+    language: Literal["en", "vi"] | None = None
     # Conversation lives in the visitor's browser only; the client may send recent turns.
     history: list[ChatMessage] = Field(default_factory=list)
 
@@ -34,6 +35,7 @@ class Citation(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     citations: list[Citation] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list, max_length=2, exclude_if=lambda v: not v)
 
 
 class Decision(BaseModel):
