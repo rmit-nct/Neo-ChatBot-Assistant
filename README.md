@@ -1,196 +1,277 @@
 # NEO Chat-Bot Assistant
 
-A public AI chatbot for the NCT Hub website that answers questions about the club: what NCT is,
-club history, the current Executive Board (EB), departments, previous projects, and bonding activities
-and events. Anyone can use it without logging in. Answers come from a small club knowledge base using
-retrieval-augmented generation (RAG) and always cite their source.
+A bilingual (English / Vietnamese) AI assistant for the **RMIT Neo Culture Tech (NCT)** website.
+Visitors ask about the club in plain language: what NCT is, its history, the Executive Board,
+departments, past projects, events and how to join. NEO answers from the club's own knowledge base
+and cites the source for every answer. No login is needed.
 
-> **Private demo** · [Run NEO locally](docs/local-demo.md) to try bilingual search with a
-> local FAQ file and no provider key. See [hosted setup](docs/rag.md) for the separate RAG pipeline.
+NEO uses retrieval-augmented generation (RAG). It retrieves the most relevant passages from the club
+documents and asks a language model to answer **only** from those passages. When the documents do not
+contain the answer, NEO says so and points the visitor to the club's fanpage instead of guessing.
 
-## Table of contents
+## Contents
 
+- [Features](#features)
 - [Architecture](#architecture)
-- [Repository structure](#repository-structure)
-- [Prerequisites](#prerequisites)
-- [Environment variables (.env)](#environment-variables-env)
-- [Setup: OpenRouter](#setup-openrouter)
-- [Setup: Supabase](#setup-supabase)
-- [Setup: Backend](#setup-backend)
-- [Setup: Frontend](#setup-frontend)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Loading the knowledge base](#loading-the-knowledge-base)
+- [Development](#development)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
 - [Hosted deployment](#hosted-deployment)
 - [Library dependencies](#library-dependencies)
 - [Team contribution](#team-contribution)
 - [Extra features](#extra-features)
+- [Security](#security)
+
+## Features
+
+| Area | Capability | Status |
+| --- | --- | --- |
+| Visitor chat | Grounded answers with source citations, in English and Vietnamese | Done |
+| Visitor chat | Refuses questions the documents do not cover instead of guessing | Done |
+| Visitor chat | Per-IP rate limiting (default 20 questions per 10 minutes) | Done |
+| Admin API | Supabase Auth sign-in, restricted to accounts in `public.admins` | Done |
+| Admin API | Upload, list, rename, replace and delete knowledge documents (PDF, DOCX, Markdown, TXT, max 10 MB) | Done |
+| Admin API | Automatic chunking and embedding on upload; replacing a file re-indexes it | Done |
+| Admin UI | Sign-in, documents, EB, flagged answers and dashboard pages | In progress (wiring to the API) |
+| Feedback | Visitors rate answers; admins review flagged answers | In progress |
+| Offline demo | Laptop FAQ demo with a local search model, no API key or Supabase | Done |
 
 ## Architecture
 
 ```
-Browser (React)  ──HTTP──▶  FastAPI backend  ──▶  Supabase Postgres + pgvector (documents, chunks, feedback)
-  no login                   rate limit           Supabase Storage (original files)
-  no secrets                 RAG pipeline   ──▶  OpenRouter API (chat model + embedding model)
+┌──────────────┐  HTTPS   ┌─────────────────────────┐      ┌──────────────────────────────┐
+│ Browser      │ ───────▶ │ FastAPI backend         │ ───▶ │ Supabase                     │
+│ React SPA    │          │  • rate limit           │      │  • Postgres + pgvector       │
+│ no secrets   │          │  • RAG pipeline         │      │  • Storage (original files)  │
+│ no login     │          │  • admin API (JWT)      │      │  • Auth (admins only)        │
+└──────────────┘          └───────────┬─────────────┘      └──────────────────────────────┘
+                                      │
+                                      ▼
+                          ┌─────────────────────────┐
+                          │ OpenRouter              │
+                          │  chat + embedding model │
+                          └─────────────────────────┘
 ```
 
-- The visitor's browser only talks to the FastAPI backend. It never sees any API key.
-- **Chat**: rate limit → embed question → `match_chunks` in pgvector → send top passages + question to
-  the chat model via OpenRouter → answer with citations, or "I don't know, please contact the club fanpage".
-- **Admin upload**: store original in Supabase Storage → split into chunks → embed via OpenRouter → save in Postgres.
-- Admins sign in with Supabase Auth. Visitors have no account; conversations stay in the browser only.
+**Visitor question:** rate limit → embed the question → `match_chunks` (cosine similarity in pgvector)
+→ send the top passages and the question to the chat model → return the answer with citations, or a
+polite "I don't know" when nothing relevant is found.
 
-The final diagram and UI screenshots live in [`docs/`](docs/).
+**Admin upload:** verify the admin's Supabase JWT → store the original file in a private Storage bucket
+→ split it into passages → embed each passage → save the passages and vectors in Postgres.
 
-## Repository structure
+The browser only ever talks to the backend. All API keys stay on the server, and every table is
+protected by row-level security.
 
-```
-.
-├── backend/                 # Python 3.12, FastAPI, Pydantic (uv, Ruff, pytest)
-│   ├── app/
-│   │   ├── main.py          # FastAPI app, CORS, routers
-│   │   ├── core/config.py   # Settings loaded from .env
-│   │   ├── api/routes/      # health, chat, feedback, admin
-│   │   ├── schemas/         # Pydantic request/response models
-│   │   └── services/        # llm.py (OpenRouter), rag.py, supabase_client.py
-│   ├── tests/
-│   └── pyproject.toml
-├── frontend/                # TypeScript, React, Vite, Tailwind, shadcn/ui (Bun, Biome, Vitest)
-│   ├── src/
-│   │   ├── components/ui/   # shadcn/ui components
-│   │   ├── features/chat/   # visitor chat page
-│   │   ├── features/admin/  # admin pages
-│   │   └── lib/             # api client, utils
-│   └── package.json
-├── supabase/
-│   ├── config.jsonc         # local Supabase config
-│   ├── migrations/          # SQL migrations (pgvector, tables, match_chunks)
-│   └── seed.sql
-├── docs/                    # architecture diagram, API spec, screenshots
-├── eval/                    # evaluation set (20 club + 5 off-topic questions) and scores
-├── .env.example             # template for .env (copy, never commit .env)
-└── .github/workflows/ci.yml # lint + tests for backend and frontend
-```
+## Tech stack
 
-## Prerequisites
+| Layer | Technology |
+| --- | --- |
+| Frontend | TypeScript, React, Vite, Tailwind CSS v4, shadcn/ui · Bun, Biome, Vitest |
+| Backend | Python 3.12, FastAPI, Pydantic · uv, Ruff, pytest |
+| Database | Supabase Postgres with pgvector (1536-dim vectors, HNSW index), Storage, Auth |
+| AI | OpenRouter (OpenAI-compatible API) for the chat and embedding models |
+| CI | GitHub Actions: lint, format check, tests and build on every push and pull request |
 
-- [uv](https://docs.astral.sh/uv/) (installs Python 3.12 automatically)
+## Quick start
+
+### Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) (installs Python 3.12 for you)
 - [Bun](https://bun.sh/) 1.x
-- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and Docker (for local Supabase), or a hosted Supabase project
-- An [OpenRouter](https://openrouter.ai/) account
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and
+  [Docker Desktop](https://www.docker.com/products/docker-desktop/) for a local database
+- An [OpenRouter](https://openrouter.ai/) API key
 
-## Environment variables (.env)
-
-```bash
-cp .env.example .env
-```
-
-`.env` lives in the repository root, is read by the backend only, and is git-ignored.
-
-| Variable | Required | Description |
-| --- | --- | --- |
-| `OPENROUTER_API_KEY` | yes | OpenRouter API key (`sk-or-v1-...`) |
-| `OPENROUTER_BASE_URL` | no | Defaults to `https://openrouter.ai/api/v1` |
-| `OPENROUTER_ALLOW_PAID` | no | Defaults to false. Enable only for budgeted paid models. |
-| `OPENROUTER_STRUCTURED_OUTPUTS` | no | Request a strict JSON schema from compatible providers. Defaults to true. |
-| `RAG_PUBLIC_FAQ_PREVIEWS` | no | Reveal full matched FAQ passages in the hosted UI. Defaults to false. |
-| `OPENROUTER_CHAT_MODEL` | no | Defaults to `openrouter/free` for development |
-| `OPENROUTER_EMBEDDING_MODEL` | no | Defaults to `nvidia/nemotron-3.5-embed-1b:free` |
-| `EMBEDDING_DIMENSIONS` | no | 1536, matching the deployed pgvector schema |
-| `RAG_TOP_K` | no | Maximum number of matching passages, initially 5 |
-| `RAG_MIN_SIMILARITY` | no | Initial minimum similarity of 0.35, pending QA evaluation |
-| `SUPABASE_URL` | yes | Supabase project URL |
-| `SUPABASE_ANON_KEY` | yes | Public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | Service-role key (server only, bypasses RLS) |
-| `SUPABASE_STORAGE_BUCKET` | no | Defaults to `documents` |
-| `CORS_ORIGINS` | no | JSON list of allowed frontend origins |
-| `RATE_LIMIT_REQUESTS` / `RATE_LIMIT_WINDOW_SECONDS` | no | Per-IP limit, default 20 per 600 s |
-
-The frontend has its own `frontend/.env.example` with only `VITE_API_URL`. Anything prefixed with
-`VITE_` is shipped to the browser, so never put a secret there.
-
-## Setup: OpenRouter
-
-1. Sign in at [openrouter.ai](https://openrouter.ai/) and create a key at **Keys**.
-2. Set the key in the server's ignored `.env`. For development, use the free models in
-   `.env.example` and only public, non-personal test data. The free chat router can vary by request.
-3. For paid testing, set a credit limit on the key, add credits, select the models and set
-   `OPENROUTER_ALLOW_PAID=true`. Restart the backend when settings change.
-4. Changing only the chat model leaves the index usable. When the embedding model changes,
-   re-embed **all** documents before serving queries. Equal vector lengths do not make two models
-   compatible. The [Nemotron 1B model](https://huggingface.co/nvidia/Nemotron-3.5-Embed-1B-BF16)
-   uses query and passage prefixes. We truncate and normalize its output to 1536 dimensions.
-
-## Setup: Supabase
-
-**Local**
+### Run locally
 
 ```bash
-supabase start          # starts Postgres, Auth, Storage in Docker
-supabase db reset       # applies supabase/migrations and seed.sql
-supabase status         # prints API URL, anon key and service_role key for .env
+# 1. Configuration
+cp .env.example .env                # then fill in the values (see Configuration)
+
+# 2. Database: Postgres, Auth and Storage in Docker
+supabase start                      # first run applies supabase/migrations
+supabase status                     # copy the API URL and keys into .env
+
+# 3. Backend: http://localhost:8000 (interactive API docs at /docs)
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload
+
+# 4. Frontend, in a second terminal: http://localhost:5173
+cd frontend
+bun install
+bun run dev                         # proxies /api to the backend on :8000
 ```
 
-**Hosted**
+Check that the backend is up with `curl http://localhost:8000/health`. The chat answers questions
+only after the knowledge base is loaded (see [Loading the knowledge base](#loading-the-knowledge-base)).
 
-1. Create a project at [supabase.com](https://supabase.com/).
-2. `supabase link --project-ref <your-project-ref>` then `supabase db push` to apply migrations.
-3. Copy URL, anon key and service-role key from **Project Settings → API** into `.env`.
-4. Create admin users in **Authentication → Users**, then add each user's id to `public.admins`.
+## Configuration
 
-## Setup: Backend
+All backend settings come from `.env` in the repository root. The file is git-ignored; never commit it.
+Team members can ask the project leader for the shared development file.
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `OPENROUTER_API_KEY` | yes | | OpenRouter API key |
+| `OPENROUTER_CHAT_MODEL` | no | `openrouter/free` | Chat model |
+| `OPENROUTER_EMBEDDING_MODEL` | no | `nvidia/nemotron-3.5-embed-1b:free` | Embedding model |
+| `OPENROUTER_ALLOW_PAID` | no | `false` | Allow non-free models; enable only with a budgeted key |
+| `OPENROUTER_STRUCTURED_OUTPUTS` | no | `true` | Ask the provider for a strict JSON schema |
+| `OPENROUTER_BASE_URL` | no | `https://openrouter.ai/api/v1` | API endpoint |
+| `EMBEDDING_DIMENSIONS` | no | `1536` | Must match the pgvector column |
+| `RAG_TOP_K` | no | `5` | Maximum passages sent to the chat model |
+| `RAG_MIN_SIMILARITY` | no | `0.35` | Minimum cosine similarity for a passage to count |
+| `RAG_PUBLIC_FAQ_PREVIEWS` | no | `false` | Show full matched passages to visitors |
+| `SUPABASE_URL` | yes | | Supabase project URL |
+| `SUPABASE_ANON_KEY` | yes | | Public (anon / publishable) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | | Service-role (secret) key. **Server only:** it bypasses RLS |
+| `SUPABASE_STORAGE_BUCKET` | no | `documents` | Bucket for uploaded originals |
+| `CORS_ORIGINS` | no | `["http://localhost:5173"]` | JSON list of allowed frontend origins |
+| `RATE_LIMIT_REQUESTS` | no | `20` | Questions allowed per IP per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | no | `600` | Rate-limit window |
+
+The frontend reads only `VITE_API_URL` (see `frontend/.env.example`). Every `VITE_` variable is shipped
+to the browser, so never put a secret there.
+
+> [!IMPORTANT]
+> Changing the **chat** model is safe at any time. Changing the **embedding** model makes every stored
+> vector incompatible, even if the length is the same. Re-upload all documents after such a change.
+
+## Loading the knowledge base
+
+The club FAQ is maintained as a bilingual CSV (`id, category, language, question, answer, source`).
+Convert it into one Markdown document per category, then upload each one through the admin API.
 
 ```bash
 cd backend
-uv sync                                  # create .venv and install dependencies
-uv run uvicorn app.main:app --reload     # http://localhost:8000, docs at /docs
-uv run pytest                            # tests
-uv run ruff check . && uv run ruff format .
+
+# 1. Validate the CSV and export Markdown to a folder outside the repository
+uv run python -m scripts.prepare_faq path/to/nct_chatbot_knowledge.csv --out ../../neo-faq
+
+# 2. Create an admin account (prints a temporary password)
+uv run python -m scripts.add_admins "you@rmit.edu.vn:Your Name"
 ```
 
-## Setup: Frontend
+3. Sign in with Supabase Auth to get an access token, then upload each file with
+   `POST /api/admin/documents` (fields `title`, `category`, `file`). The category is the file name,
+   for example `about` or `joining`. See the [admin API guide](docs/api-admin.md) for examples.
+
+The Semester C 2026 brochure produces 74 passages in seven documents. Upload only material approved for
+public disclosure: passages are sent to the model provider. Use `--env ../.env.hosted` with `add_admins`
+to target the hosted project.
+
+## Development
 
 ```bash
-cd frontend
-bun install
-bun run dev        # http://localhost:5173 (proxies /api to the backend on :8000)
-bun run test       # Vitest
-bun run lint       # Biome
-bun run build
+# Backend (from backend/)
+uv run pytest                       # tests
+uv run ruff check .                 # lint
+uv run ruff format .                # format
+
+# Frontend (from frontend/)
+bun run test                        # Vitest
+bun run lint                        # Biome
+bun run build                       # type-check and production build
 ```
 
-Add shadcn/ui components with `bunx shadcn@latest add <component>`.
+CI runs the same checks on every pull request; keep them green before asking for a review.
+
+**Workflow**
+
+- Branch from `main` with a descriptive name, for example `feat/feedback-api` or `fix/chat-citations`.
+- Open a pull request using the [template](.github/pull_request_template.md) and request a review.
+- Database changes go in a new file under `supabase/migrations/`; never edit a migration that has
+  already been applied to the hosted project.
+
+## Project structure
+
+```
+.
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI app factory, CORS, routers
+│   │   ├── core/config.py       # settings loaded from .env
+│   │   ├── api/routes/          # health, chat, feedback, admin
+│   │   ├── api/deps.py          # admin authentication dependency
+│   │   ├── schemas/             # request and response models
+│   │   └── services/            # llm, rag, ingestion, kb_store, rate_limit, faq_search
+│   ├── scripts/                 # add_admins, prepare_faq, evaluate, demo, …
+│   └── tests/
+├── frontend/
+│   └── src/
+│       ├── features/chat/       # visitor chat, citations, suggested questions
+│       ├── pages/admin/         # login, documents, EB, flags, dashboard
+│       ├── i18n/                # English and Vietnamese strings
+│       └── lib/                 # API client and utilities
+├── supabase/
+│   ├── migrations/              # schema: tables, pgvector, match_chunks, RLS, storage
+│   └── config.jsonc
+├── docs/                        # API references, RAG guide, wireframes
+├── eval/                        # question sets and evaluation results
+└── .github/                     # CI workflow and pull request template
+```
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/api.md](docs/api.md) | Chat, feedback and dashboard API contract |
+| [docs/api-admin.md](docs/api-admin.md) | Admin authentication and document management |
+| [docs/rag.md](docs/rag.md) | RAG pipeline checklist and data preparation |
+| [docs/local-demo.md](docs/local-demo.md) | Offline laptop demo |
+| [eval/README.md](eval/README.md) | Evaluation method and results |
 
 ## Hosted deployment
 
-_TODO: fill in once the hosting choice is made (e.g. backend on Render/Railway/Fly.io, frontend on
-Vercel/Netlify, Supabase hosted). Set the same `.env` values as secrets in the hosting dashboard and
-`VITE_API_URL` to the backend URL for the frontend build._
+The database runs on hosted Supabase; migrations are applied with `supabase link` and `supabase db push`.
+Hosting for the backend and frontend is still to be decided (task 8.1). When it is chosen:
+
+- Set the backend variables from [Configuration](#configuration) as secrets in the hosting dashboard.
+- Build the frontend with `VITE_API_URL` pointing at the backend.
+- Add the frontend's URL to `CORS_ORIGINS`.
+- Behind a reverse proxy, start Uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy IP>` so rate
+  limiting sees the real visitor IP.
 
 ## Library dependencies
 
-**Backend**: FastAPI, Uvicorn, Pydantic / pydantic-settings, OpenAI Python SDK (pointed at OpenRouter),
-supabase-py. Dev: Ruff, pytest, httpx. See `backend/pyproject.toml`.
+**Backend:** FastAPI, Uvicorn, Pydantic and pydantic-settings, OpenAI Python SDK (pointed at OpenRouter),
+supabase-py, python-multipart, pypdf and python-docx (document parsing), python-dotenv. Development: Ruff, pytest, httpx.
+See [backend/pyproject.toml](backend/pyproject.toml).
 
-**Frontend**: React, Vite, Tailwind CSS, shadcn/ui (class-variance-authority, clsx, tailwind-merge,
-lucide-react). Dev: Biome, Vitest, Testing Library, jsdom. See `frontend/package.json`.
+**Frontend:** React, React Router, Vite, Tailwind CSS, shadcn/ui (class-variance-authority, clsx,
+tailwind-merge, lucide-react). Development: Biome, Vitest, Testing Library, jsdom.
+See [frontend/package.json](frontend/package.json).
 
-**Database**: Supabase Postgres with the `pgvector` extension, Supabase Storage and Auth.
+**Database:** Supabase Postgres with the `pgvector` extension, Supabase Storage and Supabase Auth.
 
 ## Team contribution
 
-| Name | GitHub account | Role in the project |
+| Name | GitHub | Role |
 | --- | --- | --- |
-| Đặng Minh Tâm | _@..._ | Project Leader |
-| Trương Kiếm Minh | @kiemminh000 | Backend – RAG & AI |
-| Trần Vĩnh Trọng | _@..._ | _TBD_ |
-| Nguyễn Ngọc Quang Đăng | _@..._ | _TBD_ |
-| Nguyễn Khánh Nguyên | @s4197203 | Frontend Chat UI |
-
-The RAG contribution covers model configuration, the [API contract](docs/api.md), document
-ingestion, bilingual retrieval, source citations and [evaluation](eval/README.md).
+| Đặng Minh Tâm | [@Mtammmm](https://github.com/Mtammmm) | Project leader · Backend: API, database and admin |
+| Trương Kiếm Minh | [@kiemminh000](https://github.com/kiemminh000) | Backend: RAG and AI |
+| Nguyễn Khánh Nguyên | [@s4197203](https://github.com/s4197203) | Frontend: chat UI |
+| Nguyễn Ngọc Quang Đăng | _TBD_ | Frontend: admin UI |
+| Trần Vĩnh Trọng | _TBD_ | _TBD_ |
 
 ## Extra features
 
-- The chat API handles English and Vietnamese. To override automatic language detection,
-  include `"language":"vi"` or `"language":"en"` in the chat request.
-- The [local demo](docs/local-demo.md) returns stored answers and can suggest more specific
-  questions for ambiguous requests. It omits admin and feedback controls.
-- A Discord bot using the same backend is an optional future feature.
+- **Bilingual answers.** NEO replies in the visitor's language. Add `"language": "vi"` or `"language": "en"`
+  to a chat request to override detection.
+- **Offline demo.** The [local demo](docs/local-demo.md) serves the FAQ with a small on-device search
+  model, suggests clearer questions for ambiguous ones, and needs no API key or internet connection.
+- **Planned:** a Discord bot that uses the same backend.
+
+## Security
+
+- Secrets live only in the server's `.env` or the hosting provider's secret store, never in the repository
+  or in `VITE_` variables.
+- The service-role key bypasses row-level security. Share it privately with backend developers only.
+- Visitors are anonymous. Conversations stay in the browser and are not stored on the server.
+- Report a vulnerability privately to the project leader rather than in a public issue.
