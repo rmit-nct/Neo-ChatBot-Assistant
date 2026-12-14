@@ -16,6 +16,7 @@ TODO(Backend API/DB, Gantt 3.5): flagged answers review, usage dashboard, rate-l
 import logging
 import re
 from collections.abc import Awaitable, Callable
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -43,9 +44,9 @@ SIGNED_URL_SECONDS = 300
 Ingestor = Callable[[str, str, bytes], Awaitable[int]]
 
 
-def get_ingestor() -> Ingestor:
+def get_ingestor(store: Store) -> Ingestor:
     """Dependency so tests can replace the ingestion pipeline."""
-    return ingest_document
+    return partial(ingest_document, store=store)
 
 
 IngestorDep = Annotated[Ingestor, Depends(get_ingestor)]
@@ -123,15 +124,23 @@ async def replace_file(
     filename, data, content_type = await _read_upload(file)
     doc_id = str(document_id)
     new_path = f"{doc_id}/{filename}"
-
-    await store.upload_file(new_path, data, content_type)
-    await store.update_document(doc_id, {"source_path": new_path})
     old_path = document.get("source_path")
-    if old_path and old_path != new_path:
-        await _remove_file_quietly(store, old_path)
+    if new_path == old_path:
+        new_path = f"{doc_id}/{uuid4()}/{filename}"
 
-    await store.delete_chunks(doc_id)
-    await _ingest(ingest, doc_id, filename, data)
+    # Stage the file, leaving the current version available until indexing succeeds.
+    await store.upload_file(new_path, data, content_type)
+    try:
+        count = await ingest(doc_id, filename, data)
+    except Exception as exc:
+        await _remove_file_quietly(store, new_path)
+        logger.warning("Replacement indexing failed for document %s", doc_id)
+        raise HTTPException(502, "Indexing failed. Retry the replacement.") from exc
+    if count < document["chunk_count"]:
+        await store.trim_chunks(doc_id, count)
+    await store.update_document(doc_id, {"source_path": new_path})
+    if old_path:
+        await _remove_file_quietly(store, old_path)
     return await _get_or_404(store, document_id)
 
 
@@ -201,7 +210,7 @@ async def _ingest(ingest: Ingestor, document_id: str, filename: str, data: bytes
     try:
         await ingest(document_id, filename, data)
     except Exception as exc:
-        logger.exception("Ingestion failed for document %s", document_id)
+        logger.warning("Ingestion failed for document %s", document_id)
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
             f"Document {document_id} was saved, but ingestion failed. "

@@ -55,6 +55,11 @@ Admins are created with `backend/scripts/add_admins.py` (see the script's docstr
 - Files: `.pdf`, `.docx`, `.md`, `.txt`, at most 10 MB. Other types get `415`, bigger files `413`.
 - **Updating the EB**: `PUT /documents/{id}/file` with the new EB file. The bot stops using the old
   EB passages as soon as the call returns.
-- If ingestion (chunk + embed) fails, the response is `502` but the document and file are kept:
-  retry with `PUT /documents/{id}/file`.
-- `chunk_count` stays `0` until the ingestion pipeline (Gantt 3.2, `app/services/ingestion.py`) is built.
+- A failed first ingestion returns `502` and keeps the new document and file for retry
+  with `PUT /documents/{id}/file`.
+- Successful uploads return the number of indexed passages in `chunk_count`. Image-only PDFs need
+  OCR first. A replacement stages a separate file and prepares every embedding before a
+  bulk upsert. Parsing or embedding failure preserves the old file and searchable passages.
+  Removing surplus passages and updating the file path are separate operations. A database
+  interruption during those steps needs a retry and a check for stale passages or files.
+  Avoid concurrent replacements of the same document.

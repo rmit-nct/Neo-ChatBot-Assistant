@@ -45,8 +45,8 @@ class FakeStore:
         self.documents.pop(document_id)
         self.chunk_counts.pop(document_id, None)
 
-    async def delete_chunks(self, document_id: str) -> None:
-        self.chunk_counts[document_id] = 0
+    async def trim_chunks(self, document_id: str, count: int) -> None:
+        self.chunk_counts[document_id] = min(self.chunk_counts[document_id], count)
 
     async def upload_file(self, path: str, data: bytes, content_type: str) -> None:
         self.files[path] = data

@@ -10,7 +10,7 @@ import { SiteBackground } from '@/components/SiteBackground'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/i18n'
-import { type ChatMessage, sendFeedback, sendQuestion } from '@/lib/api'
+import { ChatLimitError, type ChatMessage, localFAQ, sendFeedback, sendQuestion } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Citations } from './Citations'
 import { SuggestedQuestions } from './SuggestedQuestions'
@@ -46,11 +46,16 @@ export function ChatPage() {
           role: 'assistant',
           content: res.answer,
           citations: res.citations,
+          suggestions: res.suggestions,
           question: trimmed,
         },
       ])
-    } catch {
-      setMessages((m) => [...m, { role: 'assistant', content: t('chatError') }])
+    } catch (error) {
+      const content =
+        error instanceof ChatLimitError
+          ? t('chatRateLimit', { seconds: error.seconds })
+          : t('chatError')
+      setMessages((m) => [...m, { role: 'assistant', content }])
     } finally {
       setLoading(false)
     }
@@ -110,17 +115,23 @@ export function ChatPage() {
         <div className="ml-auto flex items-center gap-2">
           <LanguageSwitch />
           <ThemeToggle />
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-11 border-brand-navy/30 text-brand-navy hover:bg-brand-navy hover:text-brand-white dark:border-white/40 dark:text-white dark:hover:bg-white dark:hover:text-brand-navy"
-            asChild
-          >
-            <Link to="/admin/documents">
-              <Shield className="size-4" aria-hidden="true" />
-              {t('admin')}
-            </Link>
-          </Button>
+          {localFAQ ? (
+            <span className="rounded-lg bg-muted px-3 py-2 text-xs font-medium">
+              {t('offlineDemo')}
+            </span>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-11 border-brand-navy/30 text-brand-navy hover:bg-brand-navy hover:text-brand-white dark:border-white/40 dark:text-white dark:hover:bg-white dark:hover:text-brand-navy"
+              asChild
+            >
+              <Link to="/admin/documents">
+                <Shield className="size-4" aria-hidden="true" />
+                {t('admin')}
+              </Link>
+            </Button>
+          )}
         </div>
       </header>
 
@@ -166,11 +177,26 @@ export function ChatPage() {
                   : 'w-fit max-w-[85%] space-y-2 rounded-xl border border-border bg-card px-4 py-3'
               }
             >
-              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              <p className="whitespace-pre-wrap leading-relaxed wrap-anywhere">{m.content}</p>
 
               {m.role === 'assistant' && <Citations citations={m.citations} />}
 
-              {m.role === 'assistant' && m.question && (
+              {m.suggestions && i === messages.length - 1 && (
+                <div className="flex flex-col items-start gap-2 pt-1">
+                  {m.suggestions.map((suggestion) => (
+                    <Button
+                      key={suggestion}
+                      variant="outline"
+                      className="h-auto min-h-10 max-w-full whitespace-normal text-left"
+                      disabled={loading}
+                      onClick={() => void ask(suggestion)}
+                    >
+                      {suggestion}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {!localFAQ && m.role === 'assistant' && m.question && (
                 <div className="flex items-center gap-1 pt-1">
                   <Button
                     type="button"
@@ -225,6 +251,7 @@ export function ChatPage() {
 
         <form onSubmit={onSubmit} className="flex gap-2">
           <Input
+            maxLength={1000}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('questionPlaceholder')}

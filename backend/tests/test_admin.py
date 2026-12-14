@@ -156,6 +156,22 @@ def test_patch_with_nothing_is_400(admin_client):
 # --- replace file (EB update) ----------------------------------------------------------------
 
 
+@pytest.mark.parametrize("name", ["eb.md", "changed.md"])
+def test_failed_replacement_preserves_old_file_and_index(admin_client, store, ingestor, name):
+    doc = upload(admin_client).json()
+    old_files = store.files.copy()
+    ingestor.fail = True
+    response = admin_client.put(
+        f"/api/admin/documents/{doc['id']}/file",
+        headers=AUTH,
+        files={"file": (name, b"Replacement", "text/markdown")},
+    )
+    assert response.status_code == 502
+    assert store.files == old_files
+    assert store.documents[doc["id"]]["source_path"] == doc["source_path"]
+    assert store.chunk_counts[doc["id"]] == doc["chunk_count"] > 0
+
+
 def test_replace_file_reingests_and_removes_old_file(admin_client, store, ingestor):
     doc = upload(admin_client).json()
     store.chunk_counts[doc["id"]] = 7  # pretend the old version had 7 chunks

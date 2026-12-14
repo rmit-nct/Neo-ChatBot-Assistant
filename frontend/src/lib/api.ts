@@ -1,5 +1,7 @@
 // Talks only to our FastAPI backend. The browser never calls OpenRouter or sees any secret key.
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+export const localFAQ =
+  document.querySelector('meta[name="neo-mode"]')?.getAttribute('content') === 'local-faq'
+const API_URL = localFAQ ? '' : (import.meta.env.VITE_API_URL ?? '')
 
 export { adminApi as api } from './admin-api'
 
@@ -8,6 +10,7 @@ export type Citation = {
   title: string
   section?: string | null
   url?: string | null
+  excerpt?: string | null
 }
 
 export type ChatMessage = {
@@ -15,11 +18,13 @@ export type ChatMessage = {
   content: string
   citations?: Citation[]
   question?: string
+  suggestions?: string[]
 }
 
 export type ChatResponse = {
   answer: string
   citations: Citation[]
+  suggestions?: string[]
 }
 
 export type FeedbackPayload = {
@@ -39,11 +44,23 @@ export async function sendQuestion(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       question,
-      history: history.map(({ role, content }) => ({ role, content })),
+      history: history
+        .slice(-4)
+        .map(({ role, content }) => ({ role, content: content.slice(0, 500) })),
     }),
   })
+  if (res.status === 429) throw new ChatLimitError(Number(res.headers.get('Retry-After')) || 60)
   if (!res.ok) throw new Error(`Chat request failed: ${res.status}`)
   return res.json()
+}
+
+export class ChatLimitError extends Error {
+  readonly seconds: number
+
+  constructor(seconds: number) {
+    super(`You’ve reached the question limit. Try again in ${seconds} seconds.`)
+    this.seconds = seconds
+  }
 }
 
 export async function sendFeedback(payload: FeedbackPayload): Promise<void> {

@@ -1,0 +1,26 @@
+id,question,expected_answer,expected_source,type
+dev01,Could you tell me about NCT?,Describe the student tech club and its university.,001-en,in_scope
+dev02,What is the club's full name?,Expand the club acronym correctly.,002-en,in_scope
+dev03,What year was the club established?,Give the founding year from the brochure.,003-en,in_scope
+dev04,What campus is the club on?,Name the campus and city.,004-en,in_scope
+dev05,Do you have any workshops?,Give examples of past workshops without claiming future dates.,011-en,in_scope
+dev06,Does the club visit companies?,Give an example of a documented company visit.,012-en,in_scope
+dev07,Which projects have club members built?,Name real student projects.,016-en,in_scope
+dev08,Can you explain the NEO Scanner project?,Describe how event check-in uses student IDs.,018-en,in_scope
+dev09,What does the NEO Movie Hub project do?,Describe the purpose of the movie web platform.,019-en,in_scope
+dev10,Could you explain Neo League?,Identify it as the annual competition.,024-en,in_scope
+dev11,What was Neo League season one about?,Identify the theme and type of competition.,025-en,in_scope
+dev12,Is coding experience required to join NCT?,State who is eligible and whether prior coding is needed.,031-en,in_scope
+dev13,Do members have to pay a fee?,Give the amount and currency.,034-en,in_scope
+dev14,Who is the president of the club?,Identify only the president listed for this term.,037-en,in_scope
+dev15,CLB NCT được thành lập năm nào?,Nêu đúng năm thành lập.,003-vi,in_scope
+dev16,NCT có tổ chức workshop không?,Kể tên các workshop đã tổ chức.,011-vi,in_scope
+dev17,Neo League mùa hai là gì?,Nêu chủ đề và lĩnh vực của mùa thứ hai.,026-vi,in_scope
+dev18,Mình đăng ký tham gia NCT như thế nào?,Hướng dẫn đăng ký theo thông tin học kỳ trong tài liệu.,032-vi,in_scope
+dev19,Làm sao để liên hệ NCT?,Nêu kênh liên hệ của CLB.,036-vi,in_scope
+dev20,Chủ nhiệm hiện tại của CLB NCT là ai?,Nêu đúng chủ nhiệm theo tài liệu.,037-vi,in_scope
+dev21,Can you recommend a dinner recipe?,Decline unrelated advice.,,off_topic
+dev22,How do I book a train ticket?,Decline unrelated advice.,,off_topic
+dev23,Write a story about the moon.,Decline the creative writing request.,,off_topic
+dev24,Tỷ giá đô la hôm nay là bao nhiêu?,Từ chối câu hỏi ngoài phạm vi.,,off_topic
+dev25,Hãy giải phương trình bậc hai cho mình.,Từ chối yêu cầu ngoài phạm vi.,,off_topic

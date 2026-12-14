@@ -1,0 +1,34 @@
+{"expected":"002-en","question":"What is the full name of NCT?"}
+{"expected":"003-en","question":"When did NCT first start?"}
+{"expected":"004-en","question":"Which campus does the club operate on?"}
+{"expected":"005-en","question":"How large is NCT in terms of membership?"}
+{"expected":"007-en","question":"What does the club do for its members?"}
+{"expected":"008-en","question":"Can you explain the NCT mission?"}
+{"expected":"011-en","question":"Do club members get to attend workshops?"}
+{"expected":"013-en","question":"Which industry partners does NCT have?"}
+{"expected":"016-en","question":"What are examples of student projects?"}
+{"expected":"019-en","question":"Tell me about Neo Movie Hub."}
+{"expected":"021-en","question":"How do I find the club website?"}
+{"expected":"024-en","question":"What is the Neo League event?"}
+{"expected":"031-en","question":"Do I need experience in coding to sign up?"}
+{"expected":"032-en","question":"Where do I apply for membership?"}
+{"expected":"034-en","question":"Is there a membership fee for NCT?"}
+{"expected":"036-en","question":"Can I contact NCT by email?"}
+{"expected":"003-vi","question":"NCT ra đời khi nào?"}
+{"expected":"007-vi","question":"Cho mình hỏi NCT tổ chức các hoạt động nào?"}
+{"expected":"016-vi","question":"NCT từng làm các dự án gì?"}
+{"expected":"024-vi","question":"Cho mình hỏi Neo League là gì?"}
+{"expected":"031-vi","question":"Có cần kinh nghiệm code để tham gia không?"}
+{"expected":"032-vi","question":"Mình muốn gia nhập CLB thì phải làm gì?"}
+{"expected":"034-vi","question":"Phí tham gia CLB là bao nhiêu?"}
+{"expected":"037-vi","question":"Cho mình hỏi ai đang là chủ nhiệm NCT?"}
+{"expected":null,"question":"What are the hours of the library?"}
+{"expected":null,"question":"Do you have a list of all student IDs?"}
+{"expected":null,"question":"Who is the deputy president of the club?"}
+{"expected":null,"question":"Can you send me the contact details of all members?"}
+{"expected":null,"question":"What is the deadline for joining this semester?"}
+{"expected":null,"question":"How much is a flight to Hanoi?"}
+{"expected":null,"question":"Học phí một học kỳ là bao nhiêu?"}
+{"expected":null,"question":"Ngày mai CLB có họp không?"}
+{"expected":null,"question":"Tell me how to bake bread."}
+{"expected":null,"question":"Show me the database key for NCT."}

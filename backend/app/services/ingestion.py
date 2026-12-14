@@ -1,21 +1,34 @@
-"""Ingestion: turn an uploaded file into embedded chunks in public.chunks.
+"""Index the document saved by the admin API. Never store a partial embedding batch."""
 
-TODO(Backend RAG, Gantt 3.2): implement ingest_document():
-1. extract text from `data` (pdf / docx / md / txt, by `filename` extension)
-2. split into chunks (keep a `section` heading per chunk for citations)
-3. embed with llm.embed() (EMBEDDING_DIMENSIONS must match vector(1536))
-4. insert rows into public.chunks: document_id, chunk_index, section, content, embedding
+import asyncio
+from itertools import batched
 
-The admin API (routes/admin.py) calls this after saving the document and its file, and deletes
-the document's old chunks first when a file is replaced, so this function only has to insert.
-"""
+from app.services import llm
+from app.services.kb_store import KnowledgeBaseStore, get_store
+from app.services.passages import parse_document
 
-import logging
-
-logger = logging.getLogger(__name__)
+BATCH_SIZE = 16
 
 
-async def ingest_document(document_id: str, filename: str, data: bytes) -> int:
-    """Chunk, embed and store a document. Returns the number of chunks written."""
-    logger.warning("Ingestion not implemented yet: %s (%s) has no chunks", filename, document_id)
-    return 0
+async def ingest_document(
+    document_id: str, filename: str, data: bytes, *, store: KnowledgeBaseStore | None = None
+) -> int:
+    passages = await asyncio.to_thread(parse_document, filename, data)
+    if store is None:
+        store = await get_store()
+    rows = []
+    for batch in batched(passages, BATCH_SIZE):
+        vectors = await llm.embed([f"{p.section}\n{p.content}" for p in batch])
+        for passage, vector in zip(batch, vectors, strict=True):
+            rows.append(
+                {
+                    "document_id": document_id,
+                    "chunk_index": len(rows),
+                    "section": passage.section,
+                    "content": passage.content,
+                    "embedding": vector,
+                }
+            )
+    # One PostgREST request gives all rows the same database transaction.
+    await store.upsert_chunks(rows)
+    return len(rows)

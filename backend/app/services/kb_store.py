@@ -65,8 +65,32 @@ class KnowledgeBaseStore:
         # chunks are removed by ON DELETE CASCADE
         await self._db.table("documents").delete().eq("id", document_id).execute()
 
-    async def delete_chunks(self, document_id: str) -> None:
-        await self._db.table("chunks").delete().eq("document_id", document_id).execute()
+    async def trim_chunks(self, document_id: str, count: int) -> None:
+        await (
+            self._db.table("chunks")
+            .delete(returning="minimal")
+            .eq("document_id", document_id)
+            .gte("chunk_index", count)
+            .execute()
+        )
+
+    async def upsert_chunks(self, rows: list[dict[str, Any]]) -> None:
+        await (
+            self._db.table("chunks")
+            .upsert(rows, on_conflict="document_id,chunk_index", returning="minimal")
+            .execute()
+        )
+
+    async def match_chunks(
+        self, vector: list[float], *, limit: int, min_similarity: float
+    ) -> list[dict[str, Any]]:
+        params = {
+            "query_embedding": vector,
+            "match_count": limit,
+            "min_similarity": min_similarity,
+        }
+        result = await self._db.rpc("match_chunks", params).execute()
+        return result.data
 
     # --- Storage ----------------------------------------------------------------------------
 
@@ -92,13 +116,17 @@ def _with_chunk_count(row: dict[str, Any]) -> dict[str, Any]:
 _store: KnowledgeBaseStore | None = None
 
 
+class StoreUnavailable(RuntimeError):
+    """The backend has no usable knowledge base configuration."""
+
+
 async def get_store() -> KnowledgeBaseStore:
     """FastAPI dependency. Creates the async Supabase client once per process."""
     global _store
     if _store is None:
         settings = get_settings()
         if not settings.supabase_url or not settings.supabase_service_role_key:
-            raise RuntimeError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set in .env.")
+            raise StoreUnavailable("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set.")
         client = await acreate_client(settings.supabase_url, settings.supabase_service_role_key)
         _store = KnowledgeBaseStore(client, settings.supabase_storage_bucket)
     return _store
