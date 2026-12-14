@@ -149,6 +149,7 @@ export const vi: Dict = {
   questionPlaceholder: 'Nhập câu hỏi của bạn…',
   send: 'Gửi',
   thinking: 'Đang suy nghĩ…',
+  chatRateLimit: 'Bạn đã đạt giới hạn câu hỏi. Vui lòng thử lại sau {{seconds}} giây.',
   chatError: 'Đã xảy ra lỗi. Vui lòng thử lại.',
   sources: 'Nguồn',
   openSource: 'Mở nguồn',

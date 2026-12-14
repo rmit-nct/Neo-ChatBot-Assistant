@@ -1,17 +1,24 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
 
 
 class ChatMessage(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
-    content: str
+    content: str = Field(max_length=4000)
 
 
 class ChatRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     question: str = Field(min_length=1, max_length=1000)
     # Conversation lives in the visitor's browser only; the client may send recent turns.
-    history: list[ChatMessage] = []
+    history: list[ChatMessage] = Field(default_factory=list)
+
+    @field_validator("history", mode="before")
+    @classmethod
+    def recent_history(cls, value):
+        return value[-4:] if isinstance(value, list) else value
 
 
 class Citation(BaseModel):
@@ -19,11 +26,14 @@ class Citation(BaseModel):
     title: str
     section: str | None = None
     url: str | None = None
+    excerpt: str | None = Field(
+        default=None, max_length=1400, exclude_if=lambda value: value is None
+    )
 
 
 class ChatResponse(BaseModel):
     answer: str
-    citations: list[Citation] = []
+    citations: list[Citation] = Field(default_factory=list)
 
 
 class Decision(BaseModel):

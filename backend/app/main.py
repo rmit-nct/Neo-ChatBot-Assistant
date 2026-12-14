@@ -3,11 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import admin, chat, feedback, health
 from app.core.config import get_settings
+from app.services.rate_limit import ChatLimiter
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="NEO Chat-Bot Assistant API", version="0.1.0")
+    app.state.chat_limit = ChatLimiter(
+        settings.rate_limit_requests, settings.rate_limit_window_seconds
+    )
 
     app.add_middleware(
         CORSMiddleware,
