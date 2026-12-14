@@ -178,12 +178,13 @@ lucide-react). Dev: Biome, Vitest, Testing Library, jsdom. See `frontend/package
 | Name | GitHub account | Role in the project |
 | --- | --- | --- |
 | Đặng Minh Tâm | _@..._ | Project Leader |
-| Trương Kiếm Minh | _@..._ | _TBD_ |
+| Trương Kiếm Minh | @kiemminh000 | Backend – RAG & AI |
 | Trần Vĩnh Trọng | _@..._ | _TBD_ |
 | Nguyễn Ngọc Quang Đăng | _@..._ | _TBD_ |
 | Nguyễn Khánh Nguyên | @s4197203 | Frontend Chat UI |
 
-Roles to assign: Backend RAG & AI, Backend API/DB & Admin, Frontend Chat UI, Frontend Admin UI, QA/KB content & docs.
+The RAG contribution covers model configuration, the [API contract](docs/api.md), document
+ingestion, bilingual retrieval, source citations and [evaluation](eval/README.md).
 
 ## Extra features
 
