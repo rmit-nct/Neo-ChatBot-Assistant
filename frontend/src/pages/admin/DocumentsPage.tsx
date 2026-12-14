@@ -3,6 +3,7 @@ import { Pencil, Search, Trash2, Upload } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { DocumentDialog } from '@/components/admin/DocumentDialog'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
@@ -42,7 +43,7 @@ import { CATEGORIES } from '@/lib/types'
 function NewDocumentButton({ onClick }: { onClick: () => void }) {
   const { t } = useT()
   return (
-    <Button className="h-11" onClick={onClick}>
+    <Button className="h-11 min-w-[150px] justify-center whitespace-nowrap" onClick={onClick}>
       <Upload className="size-4" aria-hidden="true" />
       {t('newDocument')}
     </Button>
@@ -131,7 +132,10 @@ export function DocumentsPage() {
           <h1 className="text-2xl font-semibold">{t('documents')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('documentsSubtitle')}</p>
         </div>
-        <NewDocumentButton onClick={openNew} />
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminPreferences />
+          <NewDocumentButton onClick={openNew} />
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, FileText, Flag, LogOut, Menu, MessageSquare, Users, X } from 'lucide-react'
+import { BarChart3, FileText, Flag, LogOut, Menu, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -8,8 +8,6 @@ import { signOut, useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { LanguageSwitch } from './LanguageSwitch'
-import { ThemeToggle } from './ThemeToggle'
 
 export function AdminShell() {
   const { t } = useT()
@@ -51,7 +49,15 @@ export function AdminShell() {
       <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <BrandMark className="size-10 shrink-0" />
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label={t('backToChatbot')}
+              title={t('backToChatbot')}
+              className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <BrandMark className="size-10 shrink-0" />
+            </Link>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{t('appName')}</p>
               <p className="truncate text-xs text-muted-foreground">{t('admin')}</p>
@@ -111,18 +117,6 @@ export function AdminShell() {
             ))}
           </nav>
           <div className="mt-auto flex flex-col gap-3 px-4 py-4">
-            <Link
-              to="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              <MessageSquare className="size-4" aria-hidden="true" />
-              {t('backToChatbot')}
-            </Link>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <LanguageSwitch />
-              <ThemeToggle />
-            </div>
             <div className="flex items-center justify-between gap-2 border-t border-sidebar-border pt-3">
               <span className="truncate text-sm text-muted-foreground">
                 {adminEmail ?? t('admin')}

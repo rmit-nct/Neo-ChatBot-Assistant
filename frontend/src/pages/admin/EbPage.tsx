@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { EbForm } from '@/components/admin/EbForm'
 import { ErrorState, LoadingRows } from '@/components/admin/States'
 import { useT } from '@/i18n'
@@ -23,9 +24,12 @@ export function EbPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('currentEb')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('ebSubtitle')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t('currentEb')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('ebSubtitle')}</p>
+        </div>
+        <AdminPreferences />
       </div>
 
       {query.isLoading ? (

@@ -3,6 +3,7 @@ import { Check, FileText, Info } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
 import { DateCell, FlagStatusChip } from '@/components/admin/StatusChips'
@@ -67,18 +68,21 @@ export function FlagsPage() {
         <h1 className="text-2xl font-semibold">{t('flags')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('flagsSubtitle')}</p>
       </div>
-      {flags.length > 0 && (
-        <SegmentedControl<FlagFilter>
-          label={t('status')}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={[
-            { value: 'all', label: t('allFlags') },
-            { value: 'open', label: t('openFlags') },
-            { value: 'resolved', label: t('resolved') },
-          ]}
-        />
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <AdminPreferences />
+        {flags.length > 0 && (
+          <SegmentedControl<FlagFilter>
+            label={t('status')}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: t('allFlags') },
+              { value: 'open', label: t('openFlags') },
+              { value: 'resolved', label: t('resolved') },
+            ]}
+          />
+        )}
+      </div>
     </div>
   )
 

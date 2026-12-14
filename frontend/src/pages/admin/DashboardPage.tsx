@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { ColumnChart, RankedBars } from '@/components/admin/Charts'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { RateLimitCard } from '@/components/admin/RateLimitCard'
@@ -55,15 +56,18 @@ export function DashboardPage() {
           <h1 className="text-2xl font-semibold">{t('dashboard')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('dashboardSubtitle')}</p>
         </div>
-        <SegmentedControl<Range>
-          label={t('dashboard')}
-          value={range}
-          onChange={setRange}
-          options={(['7', '14', '30'] as const).map((r) => ({
-            value: r,
-            label: t(RANGE_LABEL[r]),
-          }))}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminPreferences />
+          <SegmentedControl<Range>
+            label={t('dashboard')}
+            value={range}
+            onChange={setRange}
+            options={(['7', '14', '30'] as const).map((r) => ({
+              value: r,
+              label: t(RANGE_LABEL[r]),
+            }))}
+          />
+        </div>
       </div>
 
       {statsQuery.isLoading ? (

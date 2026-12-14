@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LanguageSwitch } from '@/components/admin/LanguageSwitch'
+import { BrandMark } from '@/components/BrandMark'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -83,12 +84,14 @@ export function LoginPage() {
           {/* Centered brand header + form */}
           <div className="relative z-10 mx-auto mt-2 flex max-w-sm flex-col items-center text-center">
             <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-10 items-center justify-center rounded-xl bg-nct-navy text-xl font-bold text-nct-amber ring-1 ring-white/20"
+              <Link
+                to="/"
+                aria-label={t('backToChatbot')}
+                title={t('backToChatbot')}
+                className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
               >
-                N
-              </span>
+                <BrandMark className="size-12 shrink-0" variant="dark" />
+              </Link>
               <span className="text-2xl font-semibold tracking-tight">{t('appName')}</span>
             </div>
             <p className="mt-1.5 text-xs text-white/70">{t('loginSubtitle')}</p>
