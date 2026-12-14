@@ -87,9 +87,14 @@ cp .env.example .env
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | yes | OpenRouter API key (`sk-or-v1-...`) |
 | `OPENROUTER_BASE_URL` | no | Defaults to `https://openrouter.ai/api/v1` |
-| `OPENROUTER_CHAT_MODEL` | yes | Chat model slug, e.g. `meta-llama/llama-3.3-70b-instruct:free` |
-| `OPENROUTER_EMBEDDING_MODEL` | yes | Embedding model, e.g. `openai/text-embedding-3-small` |
-| `EMBEDDING_DIMENSIONS` | yes | Must match the `vector(...)` size in the migration (1536 for text-embedding-3-small) |
+| `OPENROUTER_ALLOW_PAID` | no | Defaults to false. Enable only for budgeted paid models. |
+| `OPENROUTER_STRUCTURED_OUTPUTS` | no | Request a strict JSON schema from compatible providers. Defaults to true. |
+| `RAG_PUBLIC_FAQ_PREVIEWS` | no | Reveal full matched FAQ passages in the hosted UI. Defaults to false. |
+| `OPENROUTER_CHAT_MODEL` | no | Defaults to `openrouter/free` for development |
+| `OPENROUTER_EMBEDDING_MODEL` | no | Defaults to `nvidia/nemotron-3.5-embed-1b:free` |
+| `EMBEDDING_DIMENSIONS` | no | 1536, matching the deployed pgvector schema |
+| `RAG_TOP_K` | no | Maximum number of matching passages, initially 5 |
+| `RAG_MIN_SIMILARITY` | no | Initial minimum similarity of 0.35, pending QA evaluation |
 | `SUPABASE_URL` | yes | Supabase project URL |
 | `SUPABASE_ANON_KEY` | yes | Public anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Service-role key (server only, bypasses RLS) |
@@ -103,9 +108,14 @@ The frontend has its own `frontend/.env.example` with only `VITE_API_URL`. Anyth
 ## Setup: OpenRouter
 
 1. Sign in at [openrouter.ai](https://openrouter.ai/) and create a key at **Keys**.
-2. Add credits under **Credits**, then set a **monthly credit limit** on the key to stay within the club budget.
-3. Pick a chat model at [openrouter.ai/models](https://openrouter.ai/models). Models ending in `:free` are fine for development.
-4. Put the key, chat model and embedding model in `.env`. Switching models later only needs a `.env` change.
+2. Set the key in the server's ignored `.env`. For development, use the free models in
+   `.env.example` and only public, non-personal test data. The free chat router can vary by request.
+3. For paid testing, set a credit limit on the key, add credits, select the models and set
+   `OPENROUTER_ALLOW_PAID=true`. Restart the backend when settings change.
+4. Changing only the chat model leaves the index usable. When the embedding model changes,
+   re-embed **all** documents before serving queries. Equal vector lengths do not make two models
+   compatible. The [Nemotron 1B model](https://huggingface.co/nvidia/Nemotron-3.5-Embed-1B-BF16)
+   uses query and passage prefixes. We truncate and normalize its output to 1536 dimensions.
 
 ## Setup: Supabase
 

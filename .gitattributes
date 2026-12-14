@@ -1,0 +1,7 @@
+# Keep the visitor app's Biome formatting consistent across Windows and Linux.
+frontend/**/*.ts   text eol=lf
+frontend/**/*.tsx  text eol=lf
+frontend/**/*.css  text eol=lf
+frontend/**/*.html text eol=lf
+frontend/**/*.json text eol=lf
+Start-NEO-Demo.cmd text eol=crlf
