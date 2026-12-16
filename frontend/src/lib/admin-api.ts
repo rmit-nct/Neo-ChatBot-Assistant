@@ -66,17 +66,22 @@ const httpApi: AdminApi = {
     form.append('category', category)
     return authUpload<Document>('/api/admin/documents', form, onProgress)
   },
-  updateDocument: (id, patch, file, onProgress) => {
+  updateDocument: async (id, patch, file, onProgress) => {
+    let uploaded: Document | undefined
     if (file) {
       const form = new FormData()
       form.append('file', file)
-      if (patch.title) form.append('title', patch.title)
-      if (patch.category) form.append('category', patch.category)
-      return authUpload<Document>(`/api/admin/documents/${id}`, form, onProgress)
+      uploaded = await authUpload<Document>(`/api/admin/documents/${id}/file`, form, onProgress)
+    }
+    const fields = Object.fromEntries(
+      Object.entries(patch).filter(([, value]) => value !== undefined),
+    )
+    if (Object.keys(fields).length === 0) {
+      return uploaded ?? authFetch<Document>(`/api/admin/documents/${id}`)
     }
     return authFetch<Document>(`/api/admin/documents/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(patch),
+      method: 'PATCH',
+      body: JSON.stringify(fields),
     })
   },
   deleteDocument: async (id) => {

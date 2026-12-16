@@ -4,9 +4,9 @@ import { useId, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-export const ACCEPTED_FILES = '.pdf,.docx,.md,.markdown'
-const ALLOWED_EXT_RE = /\.(pdf|docx|md|markdown)$/i
-const MAX_FILE_BYTES = 20 * 1024 * 1024
+export const ACCEPTED_FILES = '.pdf,.docx,.md,.txt'
+const ALLOWED_EXT_RE = /\.(pdf|docx|md|txt)$/i
+const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -97,7 +97,7 @@ export function FileDropZone({
             if (inputRef.current) inputRef.current.value = ''
             onClear()
           }}
-          className="inline-flex min-h-9 items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           <X className="size-3.5" aria-hidden="true" />
           {t('clearFile')}

@@ -37,6 +37,21 @@ describe('flagged answers', () => {
     ).toBeInTheDocument()
   })
 
+  it('searches flags and shows status counts', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<FlagsPage />, { route: '/admin/flags' })
+
+    await waitFor(() =>
+      expect(screen.getAllByText('Who is the current president of NCT?').length).toBeGreaterThan(0),
+    )
+    expect(screen.getByRole('button', { name: 'All' })).toHaveTextContent('5')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search flagged answers' }), 'president')
+
+    await waitFor(() => expect(screen.queryByText('When did NCT start?')).not.toBeInTheDocument())
+    expect(screen.getAllByText('Who is the current president of NCT?').length).toBeGreaterThan(0)
+  })
+
   it('marks the selected flag as resolved through the API', async () => {
     const user = userEvent.setup()
     const resolveSpy = vi.spyOn(api, 'resolveFlag')

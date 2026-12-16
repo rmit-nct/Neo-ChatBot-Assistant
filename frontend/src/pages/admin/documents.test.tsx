@@ -8,7 +8,8 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: {} },
 }))
 
-import { setMockLatency } from '@/lib/mock-api'
+import { api } from '@/lib/api'
+import { resetMockData, setMockLatency } from '@/lib/mock-api'
 import { DocumentsPage } from '@/pages/admin/DocumentsPage'
 import { renderWithProviders } from '@/test/utils'
 
@@ -19,6 +20,7 @@ function rows() {
 describe('documents table', () => {
   beforeEach(() => {
     setMockLatency(0)
+    resetMockData()
   })
 
   it('lists every seed document once loaded', async () => {
@@ -49,7 +51,7 @@ describe('documents table', () => {
     await waitFor(() => expect(rows()).toHaveLength(6))
 
     await user.click(screen.getByRole('combobox', { name: 'Category' }))
-    await user.click(await screen.findByRole('option', { name: 'projects' }))
+    await user.click(await screen.findByRole('option', { name: 'Projects' }))
 
     await waitFor(() => expect(rows()).toHaveLength(1))
     expect(rows()[0]).toHaveTextContent('Project archive 2026')
@@ -89,5 +91,37 @@ describe('documents table', () => {
     expect(within(dialog).getByLabelText('Title')).toHaveValue('Club history 2019–2026')
     expect(within(dialog).getByText('history.docx')).toBeInTheDocument()
     expect(within(dialog).getByText('Edit document')).toBeInTheDocument()
+  })
+
+  it('sorts rows by title when the column header is clicked', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPage />)
+    await waitFor(() => expect(rows()).toHaveLength(6))
+
+    await user.click(screen.getByRole('button', { name: 'Title' }))
+
+    expect(rows()[0]).toHaveTextContent('Club history 2019–2026')
+    expect(screen.getByRole('columnheader', { name: 'Title' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+  })
+
+  it('deletes selected documents in bulk after confirmation', async () => {
+    const user = userEvent.setup()
+    const deleteSpy = vi.spyOn(api, 'deleteDocument')
+    renderWithProviders(<DocumentsPage />)
+    await waitFor(() => expect(rows()).toHaveLength(6))
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select Executive Board 2026–2027' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Events and recruitment guide' }))
+
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete selected' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(deleteSpy).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(rows()).toHaveLength(4))
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
   })
 })

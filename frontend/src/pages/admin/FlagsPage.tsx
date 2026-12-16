@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, FileText, Info } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Check, FileText, Info, Search } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
 import { DateCell, FlagStatusChip } from '@/components/admin/StatusChips'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -29,6 +30,8 @@ export function FlagsPage() {
   const query = useQuery({ queryKey: ['flags'], queryFn: api.listFlags })
   const [searchParams, setSearchParams] = useSearchParams()
   const [statusFilter, setStatusFilter] = useState<FlagFilter>('all')
+  const [search, setSearch] = useState('')
+  const searchId = useId()
   const detailRef = useRef<HTMLElement | null>(null)
 
   const resolveMutation = useMutation({
@@ -42,8 +45,20 @@ export function FlagsPage() {
   })
 
   const flags = query.data ?? []
-  const filteredFlags =
-    statusFilter === 'all' ? flags : flags.filter((f) => f.status === statusFilter)
+  const counts = {
+    all: flags.length,
+    open: flags.filter((f) => f.status === 'open').length,
+    resolved: flags.filter((f) => f.status === 'resolved').length,
+  }
+  const term = search.trim().toLowerCase()
+  const filteredFlags = flags.filter(
+    (f) =>
+      (statusFilter === 'all' || f.status === statusFilter) &&
+      (term.length === 0 ||
+        [f.question, f.answer, f.documentTitle, f.section ?? '', f.comment ?? ''].some((value) =>
+          value.toLowerCase().includes(term),
+        )),
+  )
   const selectedId = searchParams.get('flag')
   const selected: Flag | undefined =
     filteredFlags.find((f) => f.id === selectedId) ??
@@ -76,9 +91,39 @@ export function FlagsPage() {
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { value: 'all', label: t('allFlags') },
-              { value: 'open', label: t('openFlags') },
-              { value: 'resolved', label: t('resolved') },
+              {
+                value: 'all',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    {t('allFlags')}
+                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                      {counts.all}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                value: 'open',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    {t('openFlags')}
+                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                      {counts.open}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                value: 'resolved',
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    {t('resolved')}
+                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                      {counts.resolved}
+                    </span>
+                  </span>
+                ),
+              },
             ]}
           />
         )}
@@ -127,12 +172,36 @@ export function FlagsPage() {
   return (
     <div className="space-y-6">
       {header}
+      <div className="relative max-w-sm">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <label htmlFor={searchId} className="sr-only">
+          {t('searchFlags')}
+        </label>
+        <Input
+          id={searchId}
+          type="search"
+          placeholder={t('searchFlags')}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-11 pl-9"
+        />
+      </div>
       {filteredFlags.length === 0 ? (
         <div className="rounded-xl border border-border bg-card">
           <EmptyState
             message={t('noFlags')}
             action={
-              <Button variant="outline" className="h-11" onClick={() => setStatusFilter('all')}>
+              <Button
+                variant="outline"
+                className="h-11"
+                onClick={() => {
+                  setSearch('')
+                  setStatusFilter('all')
+                }}
+              >
                 {t('clearFilters')}
               </Button>
             }

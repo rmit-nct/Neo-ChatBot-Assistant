@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Search, Trash2, Upload } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { ArrowUpDown, Pencil, Search, Trash2, Upload } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
@@ -39,6 +39,7 @@ import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import type { DocStatus, Document } from '@/lib/types'
 import { CATEGORIES } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 function NewDocumentButton({ onClick }: { onClick: () => void }) {
   const { t } = useT()
@@ -47,6 +48,38 @@ function NewDocumentButton({ onClick }: { onClick: () => void }) {
       <Upload className="size-4" aria-hidden="true" />
       {t('newDocument')}
     </Button>
+  )
+}
+
+type SortKey = 'title' | 'category' | 'sourceFile' | 'updatedAt' | 'status'
+type SortDir = 'asc' | 'desc'
+
+function SelectAllCheckbox({
+  checked,
+  indeterminate,
+  onChange,
+  label,
+}: {
+  checked: boolean
+  indeterminate: boolean
+  onChange: () => void
+  label: string
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      aria-label={label}
+      className="size-4 cursor-pointer accent-primary"
+    />
   )
 }
 
@@ -63,6 +96,10 @@ export function DocumentsPage() {
       : 'all',
   )
   const [statusFilter, setStatusFilter] = useState<'all' | DocStatus>('all')
+  const [sortKey, setSortKey] = useState<SortKey>('updatedAt')
+  const [sortDir, setSortDir] = useState<SortDir>('desc')
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   // Arriving from Flagged answers (`?doc=<id>`) opens that document.
   const [dialog, setDialog] = useState<{ open: boolean; doc: Document | null }>({
     open: false,
@@ -85,16 +122,84 @@ export function DocumentsPage() {
     onError: () => toast.error(t('deleteFailed')),
   })
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map((id) => api.deleteDocument(id)))
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] })
+      setSelectedIds(new Set())
+      toast.success(t('documentsDeleted'))
+    },
+    onError: () => toast.error(t('deleteFailed')),
+  })
+
   const allDocs = query.data ?? []
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return allDocs.filter(
-      (doc) =>
-        (term.length === 0 || doc.title.toLowerCase().includes(term)) &&
-        (category === 'all' || doc.category === category) &&
-        (statusFilter === 'all' || doc.status === statusFilter),
+    const direction = sortDir === 'asc' ? 1 : -1
+    return allDocs
+      .filter(
+        (doc) =>
+          (term.length === 0 || doc.title.toLowerCase().includes(term)) &&
+          (category === 'all' || doc.category === category) &&
+          (statusFilter === 'all' || doc.status === statusFilter),
+      )
+      .sort((a, b) => a[sortKey].localeCompare(b[sortKey]) * direction)
+  }, [allDocs, search, category, statusFilter, sortKey, sortDir])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clear selection when filters change
+  useEffect(() => {
+    setSelectedIds(new Set())
+  }, [search, category, statusFilter])
+
+  const selectedDocs = filtered.filter((doc) => selectedIds.has(doc.id))
+  const allSelected = filtered.length > 0 && selectedDocs.length === filtered.length
+  const someSelected = selectedDocs.length > 0 && !allSelected
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))
+      return
+    }
+    setSortKey(key)
+    setSortDir(key === 'updatedAt' ? 'desc' : 'asc')
+  }
+
+  function toggleAll() {
+    setSelectedIds(allSelected ? new Set() : new Set(filtered.map((doc) => doc.id)))
+  }
+
+  function toggleOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function sortHeader(key: SortKey, label: string) {
+    const active = sortKey === key
+    return (
+      <TableHead aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button
+          type="button"
+          onClick={() => toggleSort(key)}
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold hover:text-foreground"
+        >
+          {label}
+          <ArrowUpDown
+            className={cn(
+              'size-3.5 shrink-0',
+              active ? 'text-foreground' : 'text-muted-foreground',
+            )}
+            aria-hidden="true"
+          />
+        </button>
+      </TableHead>
     )
-  }, [allDocs, search, category, statusFilter])
+  }
 
   function closeDialog() {
     setDialog((prev) => ({ ...prev, open: false }))
@@ -181,6 +286,18 @@ export function DocumentsPage() {
         </Select>
       </div>
 
+      {selectedDocs.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
+          <p className="text-sm font-medium">
+            {t('selectedCount', { count: selectedDocs.length })}
+          </p>
+          <Button variant="destructive" className="h-11" onClick={() => setBulkDeleteOpen(true)}>
+            <Trash2 className="size-4" aria-hidden="true" />
+            {t('deleteSelected')}
+          </Button>
+        </div>
+      )}
+
       <div className="rounded-xl border border-border bg-card">
         {query.isLoading ? (
           <LoadingRows cols={6} />
@@ -213,11 +330,19 @@ export function DocumentsPage() {
             <caption className="sr-only">{t('documents')}</caption>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs font-semibold">{t('title')}</TableHead>
-                <TableHead className="text-xs font-semibold">{t('category')}</TableHead>
-                <TableHead className="text-xs font-semibold">{t('sourceFile')}</TableHead>
-                <TableHead className="text-xs font-semibold">{t('lastUpdated')}</TableHead>
-                <TableHead className="text-xs font-semibold">{t('status')}</TableHead>
+                <TableHead className="w-10">
+                  <SelectAllCheckbox
+                    checked={allSelected}
+                    indeterminate={someSelected}
+                    onChange={toggleAll}
+                    label={t('selectAll')}
+                  />
+                </TableHead>
+                {sortHeader('title', t('title'))}
+                {sortHeader('category', t('category'))}
+                {sortHeader('sourceFile', t('sourceFile'))}
+                {sortHeader('updatedAt', t('lastUpdated'))}
+                {sortHeader('status', t('status'))}
                 <TableHead>
                   <span className="sr-only">
                     {t('edit')} / {t('delete')}
@@ -228,6 +353,15 @@ export function DocumentsPage() {
             <TableBody>
               {filtered.map((doc) => (
                 <TableRow key={doc.id} data-testid="document-row">
+                  <TableCell className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(doc.id)}
+                      onChange={() => toggleOne(doc.id)}
+                      aria-label={t('selectDocument', { title: doc.title })}
+                      className="size-4 cursor-pointer accent-primary"
+                    />
+                  </TableCell>
                   <TableCell className="min-w-40 font-medium">{doc.title}</TableCell>
                   <TableCell>{t(categoryLabelKeys[doc.category])}</TableCell>
                   <TableCell className="text-muted-foreground">{doc.sourceFile}</TableCell>
@@ -289,6 +423,30 @@ export function DocumentsPage() {
               onClick={() => {
                 if (deleting) deleteMutation.mutate(deleting.id)
                 setDeleting(null)
+              }}
+            >
+              {t('confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteSelectedTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('deleteSelectedBody', { count: selectedDocs.length })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11">{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={bulkDeleteMutation.isPending}
+              onClick={() => {
+                bulkDeleteMutation.mutate(selectedDocs.map((doc) => doc.id))
+                setBulkDeleteOpen(false)
               }}
             >
               {t('confirm')}
