@@ -13,6 +13,7 @@ import { useT } from '@/i18n'
 import { ChatLimitError, type ChatMessage, localFAQ, sendFeedback, sendQuestion } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Citations } from './Citations'
+import { FlagDialog, type FlagReason } from './FlagDialog'
 import { SuggestedQuestions } from './SuggestedQuestions'
 
 // Conversation is kept in component state only (current browser session), never saved on the server.
@@ -22,6 +23,7 @@ export function ChatPage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [rated, setRated] = useState<Record<number, 'up' | 'down' | 'flag'>>({})
+  const [flagTarget, setFlagTarget] = useState<{ index: number; msg: ChatMessage } | null>(null)
   const [scrolled, setScrolled] = useState(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
@@ -61,8 +63,13 @@ export function ChatPage() {
     }
   }
 
-  async function rate(index: number, msg: ChatMessage, kind: 'up' | 'down' | 'flag') {
-    if (rated[index]) return
+  async function rate(
+    index: number,
+    msg: ChatMessage,
+    kind: 'up' | 'down' | 'flag',
+    comment?: string,
+  ): Promise<boolean> {
+    if (rated[index]) return false
     setRated((prev) => ({ ...prev, [index]: kind }))
     try {
       await sendFeedback({
@@ -70,8 +77,10 @@ export function ChatPage() {
         answer: msg.content,
         helpful: kind === 'up' ? true : kind === 'down' ? false : null,
         flagged: kind === 'flag',
+        comment: comment ?? null,
       })
       toast.success(kind === 'flag' ? t('feedbackFlagged') : t('feedbackThanks'))
+      return true
     } catch {
       setRated((prev) => {
         const next = { ...prev }
@@ -79,7 +88,22 @@ export function ChatPage() {
         return next
       })
       toast.error(t('feedbackError'))
+      return false
     }
+  }
+
+  async function submitFlag(reason: FlagReason, comment: string): Promise<boolean> {
+    if (!flagTarget) return false
+    const label =
+      reason === 'wrong'
+        ? t('flagReasonWrong')
+        : reason === 'outdated'
+          ? t('flagReasonOutdated')
+          : t('flagReasonOther')
+    const details = comment.trim()
+    // The API has one comment field, so the chosen reason is kept as its prefix.
+    const report = (details ? `${label}: ${details}` : label).slice(0, 1000)
+    return rate(flagTarget.index, flagTarget.msg, 'flag', report)
   }
 
   function onSubmit(e: FormEvent) {
@@ -226,7 +250,7 @@ export function ChatPage() {
                     size="sm"
                     disabled={Boolean(rated[i])}
                     aria-label={t('flagAnswer')}
-                    onClick={() => void rate(i, m, 'flag')}
+                    onClick={() => setFlagTarget({ index: i, msg: m })}
                     className={rated[i] === 'flag' ? 'text-destructive' : 'text-muted-foreground'}
                   >
                     <Flag className="size-3.5" aria-hidden="true" />
@@ -268,6 +292,16 @@ export function ChatPage() {
             <SendHorizontal />
           </Button>
         </form>
+
+        {flagTarget && (
+          <FlagDialog
+            open
+            onOpenChange={(next) => {
+              if (!next) setFlagTarget(null)
+            }}
+            onSubmit={submitFlag}
+          />
+        )}
       </main>
     </div>
   )

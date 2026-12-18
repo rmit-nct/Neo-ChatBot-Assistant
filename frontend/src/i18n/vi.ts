@@ -172,5 +172,16 @@ export const vi: Dict = {
   feedbackThanks: 'Cảm ơn phản hồi của bạn!',
   feedbackFlagged: 'Đã báo cờ để quản trị viên xem xét.',
   feedbackError: 'Không thể gửi phản hồi.',
+  flagDialogTitle: 'Báo cáo câu trả lời này',
+  flagDialogDescription:
+    'Cho chúng tôi biết điều gì sai để quản trị viên xem xét. Báo cáo là ẩn danh.',
+  flagReasonLabel: 'Điều gì sai?',
+  flagReasonWrong: 'Câu trả lời sai',
+  flagReasonOutdated: 'Câu trả lời đã lỗi thời',
+  flagReasonOther: 'Vấn đề khác',
+  flagCommentLabel: 'Chi tiết (không bắt buộc)',
+  flagCommentPlaceholder: 'Câu trả lời đúng nên là gì?',
+  flagCommentCount: '{{count}}/1000',
+  flagSubmit: 'Gửi báo cáo',
   refreshPage: 'Làm mới trang',
 }

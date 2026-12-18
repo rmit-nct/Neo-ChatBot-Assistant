@@ -170,6 +170,16 @@ export const en = {
   feedbackThanks: 'Thanks for your feedback!',
   feedbackFlagged: 'Flagged for admin review.',
   feedbackError: 'Could not send feedback.',
+  flagDialogTitle: 'Report this answer',
+  flagDialogDescription: 'Tell us what is wrong so an admin can review it. Reports are anonymous.',
+  flagReasonLabel: 'What is wrong?',
+  flagReasonWrong: 'The answer is wrong',
+  flagReasonOutdated: 'The answer is outdated',
+  flagReasonOther: 'Something else',
+  flagCommentLabel: 'Details (optional)',
+  flagCommentPlaceholder: 'What should the answer say instead?',
+  flagCommentCount: '{{count}}/1000',
+  flagSubmit: 'Send report',
   refreshPage: 'Refresh page',
 } as const
 
