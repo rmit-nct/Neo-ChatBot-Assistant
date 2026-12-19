@@ -83,52 +83,51 @@ export function FlagsPage() {
         <h1 className="text-2xl font-semibold">{t('flags')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('flagsSubtitle')}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <AdminPreferences />
-        {flags.length > 0 && (
-          <SegmentedControl<FlagFilter>
-            label={t('status')}
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              {
-                value: 'all',
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    {t('allFlags')}
-                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
-                      {counts.all}
-                    </span>
-                  </span>
-                ),
-              },
-              {
-                value: 'open',
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    {t('openFlags')}
-                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
-                      {counts.open}
-                    </span>
-                  </span>
-                ),
-              },
-              {
-                value: 'resolved',
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    {t('resolved')}
-                    <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
-                      {counts.resolved}
-                    </span>
-                  </span>
-                ),
-              },
-            ]}
-          />
-        )}
-      </div>
+      <AdminPreferences />
     </div>
+  )
+
+  const statusControl = flags.length > 0 && (
+    <SegmentedControl<FlagFilter>
+      label={t('status')}
+      value={statusFilter}
+      onChange={setStatusFilter}
+      options={[
+        {
+          value: 'all',
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {t('allFlags')}
+              <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                {counts.all}
+              </span>
+            </span>
+          ),
+        },
+        {
+          value: 'open',
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {t('openFlags')}
+              <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                {counts.open}
+              </span>
+            </span>
+          ),
+        },
+        {
+          value: 'resolved',
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {t('resolved')}
+              <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+                {counts.resolved}
+              </span>
+            </span>
+          ),
+        },
+      ]}
+    />
   )
 
   if (query.isLoading) {
@@ -170,91 +169,105 @@ export function FlagsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {header}
-      <div className="relative max-w-sm">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <label htmlFor={searchId} className="sr-only">
-          {t('searchFlags')}
-        </label>
-        <Input
-          id={searchId}
-          type="search"
-          placeholder={t('searchFlags')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-11 pl-9"
-        />
-      </div>
-      {filteredFlags.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card">
-          <EmptyState
-            message={t('noFlags')}
-            action={
-              <Button
-                variant="outline"
-                className="h-11"
-                onClick={() => {
-                  setSearch('')
-                  setStatusFilter('all')
-                }}
-              >
-                {t('clearFilters')}
-              </Button>
-            }
-          />
-        </div>
-      ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="min-w-0 rounded-xl border border-border bg-card">
-            <Table>
-              <caption className="sr-only">{t('flagsTableCaption')}</caption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs font-semibold">{t('question')}</TableHead>
-                  <TableHead className="text-xs font-semibold">{t('citedSource')}</TableHead>
-                  <TableHead className="text-xs font-semibold">{t('status')}</TableHead>
-                  <TableHead className="text-xs font-semibold">{t('lastUpdated')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredFlags.map((flag) => {
-                  const isSelected = selected?.id === flag.id
-                  return (
-                    <TableRow
-                      key={flag.id}
-                      data-state={isSelected ? 'selected' : undefined}
-                      className={cn(isSelected && 'bg-sidebar-accent')}
-                    >
-                      <TableCell className="min-w-44 max-w-64 whitespace-normal font-medium">
-                        <button
-                          type="button"
-                          onClick={() => select(flag)}
-                          aria-pressed={isSelected}
-                          className="flex min-h-11 w-full items-center rounded-md text-left underline-offset-4 hover:underline"
-                        >
-                          {flag.question}
-                        </button>
-                      </TableCell>
-                      <TableCell className="max-w-48 truncate text-muted-foreground">
-                        {flag.documentTitle}
-                      </TableCell>
-                      <TableCell>
-                        <FlagStatusChip status={flag.status} />
-                      </TableCell>
-                      <TableCell>
-                        <DateCell iso={flag.flaggedAt} />
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+      <div
+        className={cn(
+          'grid gap-6',
+          filteredFlags.length > 0 && 'xl:grid-cols-[minmax(0,1fr)_420px]',
+        )}
+      >
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <label htmlFor={searchId} className="sr-only">
+                {t('searchFlags')}
+              </label>
+              <Input
+                id={searchId}
+                type="search"
+                placeholder={t('searchFlags')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 pl-9"
+              />
+            </div>
+            {statusControl}
           </div>
+          <div className="min-w-0">
+            {filteredFlags.length === 0 ? (
+              <div className="rounded-xl border border-border bg-card">
+                <EmptyState
+                  message={t('noFlags')}
+                  action={
+                    <Button
+                      variant="outline"
+                      className="h-11"
+                      onClick={() => {
+                        setSearch('')
+                        setStatusFilter('all')
+                      }}
+                    >
+                      {t('clearFilters')}
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card">
+                <Table>
+                  <caption className="sr-only">{t('flagsTableCaption')}</caption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-xs font-semibold">{t('question')}</TableHead>
+                      <TableHead className="text-xs font-semibold">{t('citedSource')}</TableHead>
+                      <TableHead className="text-xs font-semibold">{t('status')}</TableHead>
+                      <TableHead className="text-xs font-semibold">{t('lastUpdated')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredFlags.map((flag) => {
+                      const isSelected = selected?.id === flag.id
+                      return (
+                        <TableRow
+                          key={flag.id}
+                          data-state={isSelected ? 'selected' : undefined}
+                          className={cn(isSelected && 'bg-sidebar-accent')}
+                        >
+                          <TableCell className="min-w-44 max-w-64 whitespace-normal font-medium">
+                            <button
+                              type="button"
+                              onClick={() => select(flag)}
+                              aria-pressed={isSelected}
+                              className="flex min-h-11 w-full items-center rounded-md text-left underline-offset-4 hover:underline"
+                            >
+                              {flag.question}
+                            </button>
+                          </TableCell>
+                          <TableCell className="max-w-48 truncate text-muted-foreground">
+                            {flag.documentTitle}
+                          </TableCell>
+                          <TableCell>
+                            <FlagStatusChip status={flag.status} />
+                          </TableCell>
+                          <TableCell>
+                            <DateCell iso={flag.flaggedAt} />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+        </div>
 
+        {filteredFlags.length > 0 && (
           <aside
             ref={detailRef}
             aria-label={t('selectFlag')}
@@ -329,8 +342,8 @@ export function FlagsPage() {
               <p className="text-muted-foreground">{t('selectFlag')}</p>
             )}
           </aside>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }
