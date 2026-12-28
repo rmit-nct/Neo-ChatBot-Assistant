@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FileText, Info, Search } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
+import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
 import { DateCell, FlagStatusChip } from '@/components/admin/StatusChips'
@@ -29,8 +30,16 @@ export function FlagsPage() {
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ['flags'], queryFn: api.listFlags })
   const [searchParams, setSearchParams] = useSearchParams()
-  const [statusFilter, setStatusFilter] = useState<FlagFilter>('all')
-  const [search, setSearch] = useState('')
+  const status = searchParams.get('status')
+  const statusFilter: FlagFilter = status === 'open' || status === 'resolved' ? status : 'all'
+  const search = searchParams.get('q') ?? ''
+  function filter(q: string, value: FlagFilter, page = 1) {
+    const next = new URLSearchParams()
+    if (q) next.set('q', q)
+    if (value !== 'all') next.set('status', value)
+    if (page > 1) next.set('page', String(page))
+    setSearchParams(next, { replace: true })
+  }
   const searchId = useId()
   const detailRef = useRef<HTMLElement | null>(null)
 
@@ -60,17 +69,32 @@ export function FlagsPage() {
         )),
   )
   const selectedId = searchParams.get('flag')
-  const selected: Flag | undefined =
-    filteredFlags.find((f) => f.id === selectedId) ??
-    filteredFlags.find((f) => f.status === 'open') ??
-    filteredFlags[0]
+  const index = filteredFlags.findIndex((f) => f.id === selectedId)
+  const requested = Number(searchParams.get('page'))
+  const pageCount = Math.max(1, Math.ceil(filteredFlags.length / PAGE_SIZE))
+  const page =
+    index >= 0
+      ? Math.floor(index / PAGE_SIZE) + 1
+      : Number.isSafeInteger(requested)
+        ? Math.min(pageCount, Math.max(1, requested))
+        : 1
+  const visible = filteredFlags.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const selected =
+    visible.find((f) => f.id === selectedId) ??
+    visible.find((f) => f.status === 'open') ??
+    visible[0]
 
   function select(flag: Flag) {
-    setSearchParams({ flag: flag.id }, { replace: true })
+    const next = new URLSearchParams(searchParams)
+    next.set('flag', flag.id)
+    next.set('page', String(page))
+    setSearchParams(next, { replace: true })
     if (window.innerWidth < 1280) {
       requestAnimationFrame(() => {
         detailRef.current?.scrollIntoView({
-          behavior: 'smooth',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'instant'
+            : 'smooth',
           block: 'nearest',
         })
       })
@@ -91,7 +115,7 @@ export function FlagsPage() {
     <SegmentedControl<FlagFilter>
       label={t('status')}
       value={statusFilter}
-      onChange={setStatusFilter}
+      onChange={(value) => filter(search, value)}
       options={[
         {
           value: 'all',
@@ -190,9 +214,11 @@ export function FlagsPage() {
               <Input
                 id={searchId}
                 type="search"
+                name="q"
+                autoComplete="off"
                 placeholder={t('searchFlags')}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => filter(e.target.value, statusFilter)}
                 className="h-11 pl-9"
               />
             </div>
@@ -208,8 +234,7 @@ export function FlagsPage() {
                       variant="outline"
                       className="h-11"
                       onClick={() => {
-                        setSearch('')
-                        setStatusFilter('all')
+                        filter('', 'all')
                       }}
                     >
                       {t('clearFilters')}
@@ -230,7 +255,7 @@ export function FlagsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredFlags.map((flag) => {
+                    {visible.map((flag) => {
                       const isSelected = selected?.id === flag.id
                       return (
                         <TableRow
@@ -262,6 +287,12 @@ export function FlagsPage() {
                     })}
                   </TableBody>
                 </Table>
+                <Pagination
+                  label={t('flags')}
+                  page={page}
+                  pageCount={pageCount}
+                  onPage={(value) => filter(search, statusFilter, value)}
+                />
               </div>
             )}
           </div>

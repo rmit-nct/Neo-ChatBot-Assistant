@@ -129,6 +129,8 @@ export function EbForm({
           <Label htmlFor="eb-term">{t('term')}</Label>
           <Input
             id="eb-term"
+            name="term"
+            autoComplete="off"
             value={term.term}
             placeholder={t('termHint')}
             onChange={(e) => setTerm((prev) => ({ ...prev, term: e.target.value }))}
@@ -136,12 +138,15 @@ export function EbForm({
             className="h-11 w-full sm:w-48"
             aria-invalid={touched && !term.term.trim()}
             aria-required="true"
+            aria-describedby={invalid ? 'eb-error' : undefined}
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="eb-date">{t('takesEffect')}</Label>
           <Input
             id="eb-date"
+            name="effectiveFrom"
+            autoComplete="off"
             type="date"
             value={term.effectiveFrom}
             onChange={(e) => setTerm((prev) => ({ ...prev, effectiveFrom: e.target.value }))}
@@ -149,6 +154,7 @@ export function EbForm({
             className="h-11 w-full sm:w-48"
             aria-invalid={touched && !term.effectiveFrom}
             aria-required="true"
+            aria-describedby={invalid ? 'eb-error' : undefined}
           />
         </div>
       </div>
@@ -185,12 +191,15 @@ export function EbForm({
                       {t('fullName')}
                     </span>
                     <Input
+                      name={`member-${member.id}-fullName`}
+                      autoComplete="off"
                       value={member.fullName}
                       onChange={(e) => updateMember(member.id, { fullName: e.target.value })}
                       onBlur={() => setTouched(true)}
                       className="h-11 min-w-32"
                       aria-label={`${t('fullName')} ${member.role || member.id}`}
                       aria-required="true"
+                      aria-describedby={invalid ? 'eb-error' : undefined}
                       aria-invalid={touched && !member.fullName.trim()}
                     />
                   </TableCell>
@@ -199,12 +208,15 @@ export function EbForm({
                       {t('role')}
                     </span>
                     <Input
+                      name={`member-${member.id}-role`}
+                      autoComplete="off"
                       value={member.role}
                       onChange={(e) => updateMember(member.id, { role: e.target.value })}
                       onBlur={() => setTouched(true)}
                       className="h-11 min-w-32"
                       aria-label={`${t('role')} ${member.role || member.id}`}
                       aria-required="true"
+                      aria-describedby={invalid ? 'eb-error' : undefined}
                       aria-invalid={touched && !member.role.trim()}
                     />
                   </TableCell>
@@ -213,6 +225,8 @@ export function EbForm({
                       {t('department')}
                     </span>
                     <Input
+                      name={`member-${member.id}-department`}
+                      autoComplete="off"
                       value={member.department}
                       onChange={(e) =>
                         updateMember(member.id, {
@@ -223,6 +237,7 @@ export function EbForm({
                       className="h-11 min-w-32"
                       aria-label={`${t('department')} ${member.role || member.id}`}
                       aria-required="true"
+                      aria-describedby={invalid ? 'eb-error' : undefined}
                       aria-invalid={touched && !member.department.trim()}
                     />
                   </TableCell>
@@ -251,7 +266,7 @@ export function EbForm({
       </Button>
 
       {invalid && (
-        <p className="text-sm text-destructive-text" role="alert">
+        <p className="text-sm text-destructive-text" role="alert" id="eb-error">
           {t('requiredFieldsMissing')}
         </p>
       )}

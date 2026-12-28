@@ -28,12 +28,12 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
 
   const q = Number(questions)
   const m = Number(perMinutes)
-  const valid = Number.isInteger(q) && q >= 1 && Number.isInteger(m) && m >= 1
+  const valid = Number.isSafeInteger(q) && q >= 1 && Number.isSafeInteger(m) && m >= 1
   const changed = q !== initial.questions || m !== initial.perMinutes
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!valid) return
+    if (!valid || !changed || mutation.isPending) return
     mutation.mutate({ questions: q, perMinutes: m })
   }
 
@@ -44,6 +44,9 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
           <Label htmlFor="rl-questions">{t('questions')}</Label>
           <Input
             id="rl-questions"
+            name="questions"
+            autoComplete="off"
+            aria-describedby={!Number.isSafeInteger(q) || q < 1 ? 'limit-error' : undefined}
             type="number"
             inputMode="numeric"
             min={1}
@@ -51,7 +54,7 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             value={questions}
             onChange={(e) => setQuestions(e.target.value)}
             className="h-11 w-full sm:w-32"
-            aria-invalid={!Number.isInteger(q) || q < 1}
+            aria-invalid={!Number.isSafeInteger(q) || q < 1}
             aria-required="true"
           />
         </div>
@@ -59,6 +62,9 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
           <Label htmlFor="rl-minutes">{t('perMinutes')}</Label>
           <Input
             id="rl-minutes"
+            name="minutes"
+            autoComplete="off"
+            aria-describedby={!Number.isSafeInteger(m) || m < 1 ? 'limit-error' : undefined}
             type="number"
             inputMode="numeric"
             min={1}
@@ -66,14 +72,14 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             value={perMinutes}
             onChange={(e) => setPerMinutes(e.target.value)}
             className="h-11 w-full sm:w-32"
-            aria-invalid={!Number.isInteger(m) || m < 1}
+            aria-invalid={!Number.isSafeInteger(m) || m < 1}
             aria-required="true"
           />
         </div>
       </div>
       {!valid && (
-        <p className="text-sm text-destructive-text" role="alert">
-          {t('requiredFieldsMissing')}
+        <p className="text-sm text-destructive-text" role="alert" id="limit-error">
+          {t('positiveInteger')}
         </p>
       )}
       <Button type="submit" className="h-11" disabled={!valid || !changed || mutation.isPending}>
@@ -91,7 +97,7 @@ export function RateLimitCard() {
   })
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
       <h2 className="mb-4 text-base font-semibold">{t('rateLimitTitle')}</h2>
       {query.isLoading ? (
         <div className="space-y-3" aria-busy="true">

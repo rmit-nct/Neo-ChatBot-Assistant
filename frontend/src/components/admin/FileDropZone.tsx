@@ -21,6 +21,7 @@ export function FileDropZone({
   inputId,
   onClear,
   onFile,
+  onInvalidChange,
 }: {
   /** Currently selected file name, if any (may be the existing source file). */
   fileName: string | null
@@ -29,16 +30,25 @@ export function FileDropZone({
   /** Lets a visible `<Label htmlFor>` name the file picker; generated when omitted. */
   inputId?: string
   onClear?: () => void
+  onInvalidChange: (invalid: boolean) => void
   onFile: (file: File) => void
 }) {
   const { t } = useT()
   const [dragOver, setDragOver] = useState(false)
-  const [fileError, setFileError] = useState<string | null>(null)
+  const [fileError, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const generatedId = useId()
   const id = inputId ?? generatedId
 
+  function setFileError(message: string | null) {
+    setError(message)
+    onInvalidChange(!!message)
+  }
   function validateAndSelect(candidate: File) {
+    if (!candidate.size) {
+      setFileError(t('emptyFile'))
+      return
+    }
     if (!ALLOWED_EXT_RE.test(candidate.name)) {
       setFileError(t('invalidFileType'))
       return
@@ -61,6 +71,8 @@ export function FileDropZone({
   return (
     <div className="space-y-2">
       <button
+        id={`${id}-browse`}
+        aria-describedby={fileError ? `${id}-error` : undefined}
         type="button"
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
@@ -83,13 +95,13 @@ export function FileDropZone({
         </span>
         <span className="text-xs text-muted-foreground">{t('fileTypes')}</span>
         {fileName && (
-          <span className="font-medium">
+          <span className="max-w-full wrap-anywhere font-medium">
             {fileName}
             {fileSize !== undefined ? ` (${formatBytes(fileSize)})` : ''}
           </span>
         )}
       </button>
-      {canClear && onClear && (
+      {(canClear || fileError) && onClear && (
         <button
           type="button"
           onClick={() => {
@@ -104,7 +116,7 @@ export function FileDropZone({
         </button>
       )}
       {fileError && (
-        <p className="text-sm text-destructive-text" role="alert">
+        <p className="text-sm text-destructive-text" role="alert" id={`${id}-error`}>
           {fileError}
         </p>
       )}
@@ -112,11 +124,14 @@ export function FileDropZone({
         ref={inputRef}
         id={id}
         type="file"
+        name="file"
+        tabIndex={-1}
         accept={ACCEPTED_FILES}
         className="sr-only"
         aria-label={t('browseFiles')}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           const selected = e.target.files?.[0]
+          e.target.value = ''
           if (selected) validateAndSelect(selected)
         }}
       />

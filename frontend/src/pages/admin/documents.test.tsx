@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/lib/types'
 
 vi.mock('@/lib/supabase', () => ({
   USE_MOCK: true,
@@ -154,5 +155,63 @@ describe('documents table', () => {
     await user.type(screen.getByRole('searchbox'), ' 00')
     expect(rows()).toHaveLength(1)
     expect(screen.getByText('File 00')).toBeInTheDocument()
+  })
+
+  it('retains edits on cancel and validates a missing title', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByRole('button', { name: /Edit: Club history/ }))
+    const title = screen.getByLabelText('Title')
+    expect(title).toHaveAttribute('maxlength', '200')
+    await user.clear(title)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(title).toHaveFocus()
+    await user.type(title, 'Draft')
+    await user.keyboard('{Escape}')
+    await user.click(await screen.findByText('Keep editing'))
+    expect(title).toHaveValue('Draft')
+    await user.click(screen.getByText('Cancel'))
+    await user.click(screen.getByText('Discard changes'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+  it('reports a stored file after failed ingestion and prevents duplicate upload', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'uploadDocument').mockRejectedValueOnce(
+      new ApiError('Document abc was saved, but ingestion failed.', 502),
+    )
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByRole('button', { name: 'New document' }))
+    await user.type(screen.getByLabelText('Title'), 'Demo')
+    await user.upload(screen.getByLabelText('Browse files'), new File(['text'], 'test.txt'))
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('File saved but indexing failed')
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled()
+  })
+  it('retries only failed deletions', async () => {
+    const user = userEvent.setup()
+    const remove = vi.spyOn(api, 'deleteDocument').mockRejectedValueOnce(new Error('offline'))
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByLabelText('Select Executive Board 2026–2027'))
+    await user.click(screen.getByLabelText('Select Events and recruitment guide'))
+    await user.click(screen.getByText('Delete selected'))
+    await user.click(screen.getByText('Confirm'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deleted 1 of 2')
+    await user.click(screen.getByText('Try again'))
+    await waitFor(() => expect(rows()).toHaveLength(4))
+    expect(remove).toHaveBeenCalledTimes(3)
+    expect(remove.mock.calls[2]).toEqual(remove.mock.calls[0])
+  })
+
+  it('blocks a stale file selection after choosing an empty replacement', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByRole('button', { name: 'New document' }))
+    await user.type(screen.getByLabelText('Title'), 'Demo')
+    const input = screen.getByLabelText('Browse files')
+    await user.upload(input, new File(['text'], 'old.txt'))
+    await user.upload(input, new File([], 'empty.txt'))
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a file that is not empty.')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })

@@ -52,8 +52,12 @@ export function DashboardPage() {
     date: '',
     count: 0,
   })
-  const indexedDocsCount = docsQuery.data?.filter((d) => d.status === 'indexed').length ?? 0
-  const openFlagsCount = flagsQuery.data?.filter((f) => f.status === 'open').length ?? 0
+  const indexedDocsCount = docsQuery.isSuccess
+    ? docsQuery.data.filter((d) => d.status === 'indexed').length
+    : t(docsQuery.isError ? 'noDataAvailable' : 'loading')
+  const openFlagsCount = flagsQuery.isSuccess
+    ? flagsQuery.data.filter((f) => f.status === 'open').length
+    : t(flagsQuery.isError ? 'noDataAvailable' : 'loading')
 
   return (
     <div className="space-y-6">
@@ -203,11 +207,10 @@ export function DashboardPage() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </section>
-
-            <RateLimitCard />
           </div>
         </>
       )}
+      <RateLimitCard />
     </div>
   )
 }

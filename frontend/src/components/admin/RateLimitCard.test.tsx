@@ -38,7 +38,7 @@ describe('RateLimitCard', () => {
     const questions = await screen.findByLabelText('Questions')
     await user.clear(questions)
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Some required fields are empty.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number of 1 or more.')
     expect(screen.getByRole('button', { name: 'Save limit' })).toBeDisabled()
   })
 

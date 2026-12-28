@@ -53,4 +53,23 @@ describe('dashboard', () => {
     renderWithProviders(<DashboardPage />, { route: '/admin/dashboard?range=30' })
     expect(await screen.findByText('Questions (30 days)')).toBeInTheDocument()
   })
+
+  it('keeps limits available when statistics fail', async () => {
+    vi.spyOn(api, 'getStats').mockRejectedValueOnce(new Error('offline'))
+    renderWithProviders(<DashboardPage />)
+    await screen.findByRole('alert')
+    expect(await screen.findByLabelText('Questions')).toHaveValue(20)
+  })
+  it('keeps limits available without any usage data', async () => {
+    vi.spyOn(api, 'getStats').mockResolvedValueOnce({ perDay: [], topics: [], topFlagged: [] })
+    renderWithProviders(<DashboardPage />)
+    await screen.findByText('No usage data yet.')
+    expect(await screen.findByLabelText('Questions')).toHaveValue(20)
+  })
+  it('distinguishes unavailable counts from zero', async () => {
+    vi.spyOn(api, 'listDocuments').mockRejectedValueOnce(new Error('offline'))
+    vi.spyOn(api, 'listFlags').mockRejectedValueOnce(new Error('offline'))
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findAllByText('Unavailable')).toHaveLength(2)
+  })
 })

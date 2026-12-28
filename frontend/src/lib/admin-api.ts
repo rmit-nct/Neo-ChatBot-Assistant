@@ -98,6 +98,21 @@ async function uploadDocumentFile(
   })
 }
 
+export async function verifyAdmin(userId: string) {
+  const admin = await authFetch<{ id: string }>('/api/admin/me')
+  if (!admin?.id || admin.id !== userId) throw new ApiError('Access denied', 403)
+  return admin.id
+}
+
+export async function originalFileUrl(id: string) {
+  const result = await authFetch<{ url: string }>(
+    `/api/admin/documents/${encodeURIComponent(id)}/file`,
+  )
+  const url = new URL(result.url)
+  if (!['https:', 'http:'].includes(url.protocol)) throw new ApiError('Invalid file URL')
+  return url.href
+}
+
 const httpApi: AdminApi = {
   listDocuments: () =>
     authFetch<ApiDocument[]>('/api/admin/documents').then((rows) => rows.map(toDocument)),

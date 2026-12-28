@@ -77,4 +77,27 @@ describe('flagged answers', () => {
       expect(screen.queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument(),
     )
   })
+
+  it('opens a deep link on the right page and preserves search while paging', async () => {
+    const user = userEvent.setup()
+    const [seed] = await api.listFlags()
+    vi.spyOn(api, 'listFlags').mockResolvedValueOnce(
+      Array.from({ length: 24 }, (_, i) => ({
+        ...seed,
+        id: String(i),
+        status: 'open' as const,
+        question: `Example ${i}`,
+      })),
+    )
+    renderWithProviders(<FlagsPage />, { route: '/admin/flags?q=Example&status=open&flag=23' })
+    await screen.findByText('Page 2 of 2')
+    expect(screen.getByRole('button', { name: 'Example 23' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await user.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('Example')
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    expect(screen.queryByText('Example 23')).not.toBeInTheDocument()
+  })
 })

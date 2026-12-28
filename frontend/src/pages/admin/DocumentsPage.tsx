@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpDown, Pencil, Search, Trash2, Upload } from 'lucide-react'
+import { ArrowUpDown, ExternalLink, Pencil, Search, Trash2, Upload } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { DocumentDialog } from '@/components/admin/DocumentDialog'
+import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
 import { DateCell, DocStatusChip } from '@/components/admin/StatusChips'
 import {
@@ -19,6 +20,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -36,9 +38,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
+import { originalFileUrl } from '@/lib/admin-api'
 import { api } from '@/lib/api'
+import { USE_MOCK } from '@/lib/supabase'
 import type { Document } from '@/lib/types'
-import { CATEGORIES } from '@/lib/types'
+import { ApiError, CATEGORIES } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 function NewDocumentButton({ onClick }: { onClick: () => void }) {
@@ -51,7 +55,6 @@ function NewDocumentButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-const PAGE_SIZE = 20
 const sortKeys = ['title', 'category', 'sourceFile', 'updatedAt', 'status'] as const
 type SortKey = (typeof sortKeys)[number]
 
@@ -132,18 +135,23 @@ export function DocumentsPage() {
     onError: () => toast.error(t('deleteFailed')),
   })
 
+  const [failures, setFailures] = useState<{ docs: Document[]; total: number } | null>(null)
   const bulkDeleteMutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      await Promise.all(ids.map((id) => api.deleteDocument(id)))
+    mutationFn: async (docs: Document[]) => {
+      const results = await Promise.allSettled(docs.map((doc) => api.deleteDocument(doc.id)))
+      return docs.filter((_, index) => results[index].status === 'rejected')
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['documents'] })
+    onSuccess: (failed, docs) => {
       setSelectedIds(new Set())
-      toast.success(t('documentsDeleted'))
+      setFailures(failed.length ? { docs: failed, total: docs.length } : null)
+      if (!failed.length) toast.success(t('documentsDeleted'))
+      queryClient.invalidateQueries({ queryKey: ['documents'] })
     },
-    onError: () => toast.error(t('deleteFailed')),
   })
-
+  const original = useMutation({
+    mutationFn: (doc: Document) => originalFileUrl(doc.id),
+    gcTime: 0,
+  })
   const allDocs = query.data ?? []
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -262,6 +270,8 @@ export function DocumentsPage() {
           <Input
             id={searchId}
             type="search"
+            name="q"
+            autoComplete="off"
             placeholder={t('searchByTitle')}
             value={search}
             onChange={(e) => updateParams({ q: e.target.value })}
@@ -300,12 +310,49 @@ export function DocumentsPage() {
         </Select>
       </div>
 
-      {selectedDocs.length > 0 && (
+      {failures && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-lg border-l-4 border-destructive bg-card p-4"
+        >
+          <p>
+            {t('partialDelete', {
+              done: failures.total - failures.docs.length,
+              total: failures.total,
+            })}
+          </p>
+          <ul className="list-disc pl-5 text-sm wrap-anywhere">
+            {failures.docs.map((doc) => (
+              <li key={doc.id}>{doc.title}</li>
+            ))}
+          </ul>
+          <Button
+            disabled={bulkDeleteMutation.isPending}
+            variant="outline"
+            onClick={() => bulkDeleteMutation.mutate(failures.docs)}
+          >
+            {t('tryAgain')}
+          </Button>
+          <Button
+            disabled={bulkDeleteMutation.isPending}
+            variant="ghost"
+            onClick={() => setFailures(null)}
+          >
+            {t('cancel')}
+          </Button>
+        </div>
+      )}
+      {selectedDocs.length > 0 && !failures && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm font-medium">
             {t('selectedCount', { count: selectedDocs.length })}
           </p>
-          <Button variant="destructive" className="h-11" onClick={() => setBulkDeleteOpen(true)}>
+          <Button
+            variant="destructive"
+            className="h-11"
+            disabled={bulkDeleteMutation.isPending}
+            onClick={() => setBulkDeleteOpen(true)}
+          >
             <Trash2 className="size-4" aria-hidden="true" />
             {t('deleteSelected')}
           </Button>
@@ -374,9 +421,27 @@ export function DocumentsPage() {
                       className="size-4 cursor-pointer accent-primary"
                     />
                   </TableCell>
-                  <TableCell className="min-w-40 font-medium">{doc.title}</TableCell>
+                  <TableCell className="min-w-40 max-w-72 whitespace-normal wrap-anywhere font-medium">
+                    {doc.title}
+                  </TableCell>
                   <TableCell>{t(categoryLabelKeys[doc.category])}</TableCell>
-                  <TableCell className="text-muted-foreground">{doc.sourceFile}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {doc.sourceFile === '—' ? (
+                      t('fileUnavailable')
+                    ) : USE_MOCK ? (
+                      doc.sourceFile
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-flex min-h-11 max-w-56 items-center gap-2 underline underline-offset-4 hover:text-foreground"
+                        onClick={() => original.mutate(doc)}
+                        aria-label={`${t('openOriginal')} ${doc.title}`}
+                      >
+                        <span className="truncate">{doc.sourceFile}</span>
+                        <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                      </button>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <DateCell iso={doc.updatedAt} />
                   </TableCell>
@@ -412,32 +477,45 @@ export function DocumentsPage() {
         )}
       </div>
 
-      {pageCount > 1 && (
-        <nav
-          aria-label={t('documents')}
-          className="flex flex-wrap items-center justify-center gap-3"
-        >
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={page === 1}
-            onClick={() => updateParams({ page: String(page - 1) }, false)}
-          >
-            {t('previousPage')}
-          </Button>
-          <span aria-live="polite" className="text-sm tabular-nums">
-            {t('pageOf', { page, total: pageCount })}
-          </span>
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={page === pageCount}
-            onClick={() => updateParams({ page: String(page + 1) }, false)}
-          >
-            {t('nextPage')}
-          </Button>
-        </nav>
-      )}
+      <Pagination
+        label={t('documents')}
+        page={page}
+        pageCount={pageCount}
+        onPage={(value) => updateParams({ page: String(value) }, false)}
+      />
+      <Dialog
+        open={!original.isIdle}
+        onOpenChange={(open) => {
+          if (!open) original.reset()
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogTitle className="wrap-anywhere pr-6">{original.variables?.title}</DialogTitle>
+          <DialogDescription className="wrap-anywhere">
+            {original.variables?.sourceFile}
+          </DialogDescription>
+          {original.isPending && <p role="status">{t('loading')}</p>}
+          {original.isError && (
+            <p role="alert">
+              {t(
+                original.error instanceof ApiError && original.error.status === 403
+                  ? 'adminDenied'
+                  : original.error instanceof ApiError && original.error.status === 401
+                    ? 'sessionExpired'
+                    : 'linkFailed',
+              )}
+            </p>
+          )}
+          {original.data && (
+            <Button asChild className="h-11">
+              <a href={original.data} target="_blank" rel="noopener noreferrer">
+                {t('openOriginal')}
+                <ExternalLink aria-hidden="true" />
+              </a>
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {openDialog.open && (
         <DocumentDialog
@@ -484,7 +562,7 @@ export function DocumentsPage() {
               className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={bulkDeleteMutation.isPending}
               onClick={() => {
-                bulkDeleteMutation.mutate(selectedDocs.map((doc) => doc.id))
+                bulkDeleteMutation.mutate(selectedDocs)
                 setBulkDeleteOpen(false)
               }}
             >

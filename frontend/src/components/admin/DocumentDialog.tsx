@@ -2,9 +2,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload } from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { useBeforeUnload } from 'react-router-dom'
 import { toast } from 'sonner'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { FileDropZone } from '@/components/admin/FileDropZone'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,7 +35,7 @@ import {
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import type { DocCategory, Document } from '@/lib/types'
-import { CATEGORIES } from '@/lib/types'
+import { ApiError, CATEGORIES } from '@/lib/types'
 
 /**
  * Create a document (title + category + file) or edit one (title, category,
@@ -45,16 +55,24 @@ export function DocumentDialog({
   const queryClient = useQueryClient()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [category, setCategory] = useState<DocCategory>(initial?.category ?? 'about')
+  const [invalidFile, setInvalidFile] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [touched, setTouched] = useState(false)
 
+  const [confirm, setConfirm] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const dirty =
+    title !== (initial?.title ?? '') || category !== (initial?.category ?? 'about') || !!file
   const mutation = useMutation({
     mutationFn: () => {
       if (initial) {
         return api.updateDocument(
           initial.id,
-          { title: title.trim(), category },
+          {
+            title: title.trim() === initial.title ? undefined : title.trim(),
+            category: category === initial.category ? undefined : category,
+          },
           file ?? undefined,
           setProgress,
         )
@@ -67,73 +85,143 @@ export function DocumentDialog({
       toast.success(t(initial ? 'documentSaved' : 'documentAdded'))
       onOpenChange(false)
     },
-    onError: () => toast.error(t('uploadFailed')),
+    onError: () => {
+      setProgress(null)
+      queryClient.invalidateQueries({ queryKey: ['documents'] })
+    },
   })
+  const status = mutation.error instanceof ApiError ? mutation.error.status : 0
+  const stored =
+    status === 502 &&
+    !initial &&
+    mutation.error?.message.includes('was saved, but ingestion failed')
+  const errors: Record<number, Parameters<typeof t>[0]> = {
+    400: 'invalidDocument',
+    401: 'sessionExpired',
+    403: 'adminDenied',
+    413: 'fileTooLarge',
+    415: 'invalidFileType',
+    422: 'invalidDocument',
+    502: stored ? 'storedFailed' : initial && file ? 'indexFailed' : 'uploadFailed',
+  }
+  useBeforeUnload((event) => {
+    if (dirty && !stored) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+  })
+  function close() {
+    if (mutation.isPending) return
+    if (dirty && !stored) setConfirm(true)
+    else onOpenChange(false)
+  }
 
-  const titleInvalid = touched && title.trim().length === 0
-  // New documents need a file; editing keeps the current one unless replaced.
-  const canSubmit =
-    !mutation.isPending && title.trim().length > 0 && (Boolean(file) || Boolean(initial))
-
+  const titleInvalid = touched && (!title.trim() || title.length > 200)
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     setTouched(true)
-    if (!canSubmit) return
+    setSubmitted(true)
+    if (!title.trim() || title.length > 200) {
+      document.getElementById('doc-title')?.focus()
+      return
+    }
+    if (invalidFile || (!initial && !file)) {
+      document.getElementById('doc-file-browse')?.focus()
+      return
+    }
+    if (mutation.isPending || stored) return
     mutation.mutate()
   }
 
   const busy = mutation.isPending
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) close()
+      }}
+    >
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t('leaveUnsaved')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('loseDocument')}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('keepEditing')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => onOpenChange(false)}>
+              {t('discardChanges')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-md"
+        aria-describedby={undefined}
+      >
         <DialogHeader>
           <DialogTitle>{initial ? t('editDocument') : t('newDocument')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="doc-title">{t('title')}</Label>
-            <Input
-              id="doc-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={() => setTouched(true)}
-              className="h-11"
-              aria-invalid={titleInvalid}
-              aria-describedby={titleInvalid ? 'doc-title-error' : undefined}
-            />
-            {titleInvalid && (
-              <p id="doc-title-error" className="text-sm text-destructive-text">
-                {t('requiredFieldsMissing')}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="doc-category">{t('category')}</Label>
-            <Select value={category} onValueChange={(v) => setCategory(v as DocCategory)}>
-              <SelectTrigger id="doc-category" className="h-11 w-full">
-                <SelectValue placeholder={t(categoryLabelKeys[category])} />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {t(categoryLabelKeys[cat])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="doc-file">{initial ? t('replaceFile') : t('sourceFile')}</Label>
-            <FileDropZone
-              inputId="doc-file"
-              fileName={file?.name ?? initial?.sourceFile ?? null}
-              fileSize={file?.size}
-              canClear={Boolean(file)}
-              onClear={() => setFile(null)}
-              onFile={setFile}
-            />
-          </div>
+          <fieldset className="min-w-0 space-y-4" disabled={busy || stored}>
+            <div className="space-y-2">
+              <Label htmlFor="doc-title">{t('title')}</Label>
+              <Input
+                id="doc-title"
+                name="title"
+                autoComplete="off"
+                required
+                maxLength={200}
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value)
+                  if (mutation.isError) mutation.reset()
+                }}
+                onBlur={() => setTouched(true)}
+                className="h-11"
+                aria-invalid={titleInvalid}
+                aria-describedby={titleInvalid ? 'doc-title-error' : undefined}
+              />
+              {titleInvalid && (
+                <p role="alert" id="doc-title-error" className="text-sm text-destructive-text">
+                  {t(title.length > 200 ? 'titleLimit' : 'titleRequired')}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="doc-category">{t('category')}</Label>
+              <Select
+                name="category"
+                value={category}
+                onValueChange={(v) => setCategory(v as DocCategory)}
+              >
+                <SelectTrigger id="doc-category" className="h-11 w-full">
+                  <SelectValue placeholder={t(categoryLabelKeys[category])} />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {t(categoryLabelKeys[cat])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="doc-file">{initial ? t('replaceFile') : t('sourceFile')}</Label>
+              <FileDropZone
+                inputId="doc-file"
+                onInvalidChange={setInvalidFile}
+                fileName={file?.name ?? initial?.sourceFile ?? null}
+                fileSize={file?.size}
+                canClear={Boolean(file)}
+                onClear={() => setFile(null)}
+                onFile={(file) => {
+                  setFile(file)
+                  mutation.reset()
+                }}
+              />
+            </div>
+          </fieldset>
           {progress !== null && (
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -147,19 +235,29 @@ export function DocumentDialog({
               />
             </div>
           )}
+          {submitted && !invalidFile && !file && !initial && (
+            <p role="alert" className="text-sm text-destructive-text">
+              {t('missingFile')}
+            </p>
+          )}
+          {mutation.isError && (
+            <p role="alert" className="text-sm text-destructive-text">
+              {t(errors[status] ?? 'uploadFailed')}
+            </p>
+          )}
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               className="h-11"
               disabled={busy}
-              onClick={() => onOpenChange(false)}
+              onClick={close}
             >
               {t('cancel')}
             </Button>
-            <Button type="submit" className="h-11" disabled={!canSubmit}>
+            <Button type="submit" className="h-11" disabled={busy || stored}>
               <Upload className="size-4" aria-hidden="true" />
-              {busy ? t('saving') : initial ? t('saveAndReindex') : t('uploadDocument')}
+              {busy ? t('saving') : initial ? t('saveDocument') : t('uploadDocument')}
             </Button>
           </DialogFooter>
         </form>
