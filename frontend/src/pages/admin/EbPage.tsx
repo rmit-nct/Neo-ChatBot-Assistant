@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { RefObject } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AdminPreferences } from '@/components/admin/AdminPreferences'
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { EbForm } from '@/components/admin/EbForm'
 import { ErrorState, LoadingRows } from '@/components/admin/States'
 import { useT } from '@/i18n'
@@ -28,13 +28,7 @@ export function EbPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('currentEb')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('ebSubtitle')}</p>
-        </div>
-        <AdminPreferences />
-      </div>
+      <AdminPageHeader title={t('currentEb')} subtitle={t('ebSubtitle')} />
 
       {query.isLoading ? (
         <div className="rounded-xl border border-border bg-card" aria-busy="true">

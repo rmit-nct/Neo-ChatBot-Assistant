@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FileText, Flag, LogOut, Menu, Users, X } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { type MouseEvent, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { AdminBackdrop } from '@/components/admin/AdminBackdrop'
 import { BrandMark } from '@/components/BrandMark'
 import {
   AlertDialog,
@@ -26,7 +26,6 @@ export function AdminShell() {
   const navigate = useNavigate()
   const editingEb = useMatch('/admin/eb')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { resolvedTheme } = useTheme()
   // Keep the draft in this signed-in shell across browser Back/Forward.
   const draft = useRef<EbTerm | null>(null)
   const [pending, setPending] = useState<(() => void) | null>(null)
@@ -68,11 +67,8 @@ export function AdminShell() {
   }
 
   return (
-    <div className="min-h-svh bg-background lg:flex">
-      <meta
-        name="theme-color"
-        content={resolvedTheme === 'dark' ? 'hsl(244.3 24.1% 11.4%)' : 'hsl(210 62.5% 96.9%)'}
-      />
+    <div className="min-h-svh lg:flex [--primary:var(--brand-dark-blue)] [--primary-foreground:var(--brand-white)] dark:[--primary:white] dark:[--primary-foreground:var(--brand-dark-blue)]">
+      <AdminBackdrop />
       <AlertDialog
         open={!!pending}
         onOpenChange={(open) => {
@@ -101,7 +97,7 @@ export function AdminShell() {
       >
         {t('skipToContent')}
       </a>
-      <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:border-r lg:border-b-0">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-card/80 text-foreground backdrop-blur-xl lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
@@ -123,7 +119,7 @@ export function AdminShell() {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={t('menu')}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-sidebar-accent lg:hidden"
+            className="flex size-11 items-center justify-center rounded-lg hover:bg-brand-steel/10 lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="size-5" aria-hidden="true" />
@@ -146,8 +142,8 @@ export function AdminShell() {
                   cn(
                     'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium',
                     isActive
-                      ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                      : 'hover:bg-sidebar-accent/60',
+                      ? 'bg-nct-navy font-semibold text-brand-white'
+                      : 'hover:bg-brand-steel/10',
                   )
                 }
               >
@@ -172,7 +168,7 @@ export function AdminShell() {
             ))}
           </nav>
           <div className="mt-auto flex flex-col gap-3 px-4 py-4">
-            <div className="flex items-center justify-between gap-2 border-t border-sidebar-border pt-3">
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
               <span className="truncate text-sm text-muted-foreground">
                 {adminEmail ?? t('admin')}
               </span>
@@ -181,7 +177,7 @@ export function AdminShell() {
                 onClick={() =>
                   draft.current ? setPending(() => handleSignOut) : void handleSignOut()
                 }
-                className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-sidebar-accent"
+                className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-brand-steel/10"
               >
                 <LogOut className="size-4" aria-hidden="true" />
                 <span>{t('signOut')}</span>

@@ -12,7 +12,7 @@ import {
 import { type MouseEventHandler, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AdminPreferences } from '@/components/admin/AdminPreferences'
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { DocumentDialog } from '@/components/admin/DocumentDialog'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
@@ -276,16 +276,9 @@ export function DocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('documents')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('documentsSubtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminPreferences />
-          <NewDocumentButton onClick={openNew} />
-        </div>
-      </div>
+      <AdminPageHeader title={t('documents')} subtitle={t('documentsSubtitle')}>
+        <NewDocumentButton onClick={openNew} />
+      </AdminPageHeader>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <div className="relative min-w-0 flex-1 sm:min-w-52">

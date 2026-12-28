@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AdminPreferences } from '@/components/admin/AdminPreferences'
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { ColumnChart, RankedBars } from '@/components/admin/Charts'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { RateLimitCard } from '@/components/admin/RateLimitCard'
@@ -62,24 +62,17 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('dashboard')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('dashboardSubtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdminPreferences />
-          <SegmentedControl<Range>
-            label={t('dashboard')}
-            value={range}
-            onChange={setRange}
-            options={(['7', '14', '30'] as const).map((r) => ({
-              value: r,
-              label: t(RANGE_LABEL[r]),
-            }))}
-          />
-        </div>
-      </div>
+      <AdminPageHeader title={t('dashboard')} subtitle={t('dashboardSubtitle')}>
+        <SegmentedControl<Range>
+          label={t('dashboard')}
+          value={range}
+          onChange={setRange}
+          options={(['7', '14', '30'] as const).map((r) => ({
+            value: r,
+            label: t(RANGE_LABEL[r]),
+          }))}
+        />
+      </AdminPageHeader>
 
       {statsQuery.isLoading ? (
         <div className="space-y-6" aria-busy="true">

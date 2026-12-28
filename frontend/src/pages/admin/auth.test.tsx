@@ -51,10 +51,13 @@ describe('admin auth', () => {
     mocks.signInWithPassword.mockClear()
   })
 
-  it('keeps sign-in placeholders legible on the dark login panel', () => {
+  it('uses theme-aware sign-in fields and offers the chat appearance controls', () => {
     renderWithProviders(<LoginPage />)
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument()
+    const logo = document.querySelector('img[src="/branding/nct-logo-light.png"]')
+    expect(logo).toHaveClass('dark:hidden')
     for (const label of ['Email', 'Password']) {
-      expect(screen.getByLabelText(label)).toHaveClass('placeholder:text-white/65')
+      expect(screen.getByLabelText(label)).toHaveClass('placeholder:text-muted-foreground')
     }
   })
 

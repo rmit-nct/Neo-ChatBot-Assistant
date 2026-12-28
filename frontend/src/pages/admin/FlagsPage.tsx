@@ -3,7 +3,7 @@ import { ArrowLeft, Check, FileText, Info, Search } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AdminPreferences } from '@/components/admin/AdminPreferences'
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
@@ -113,15 +113,7 @@ export function FlagsPage() {
     }
   }
 
-  const header = (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('flags')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('flagsSubtitle')}</p>
-      </div>
-      <AdminPreferences />
-    </div>
-  )
+  const header = <AdminPageHeader title={t('flags')} subtitle={t('flagsSubtitle')} />
 
   const statusControl = flags.length > 0 && (
     <SegmentedControl<FlagFilter>
