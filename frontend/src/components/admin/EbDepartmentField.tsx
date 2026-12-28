@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { useId } from 'react'
 import { useT } from '@/i18n'
 import type { EbMember } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 const marketing = 'Marketing Communications'
 const departments = ['Technology', 'Human', marketing]
@@ -50,7 +51,7 @@ export function EbDepartmentField({
   return (
     <div className="space-y-1.5 whitespace-normal">
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
-        <div className="min-w-0 flex-1">
+        <div className={cn('min-w-0 flex-1', department === 'Technology' && 'md:max-w-[160px]')}>
           <label
             htmlFor={id}
             className="mb-1 block text-xs font-medium text-muted-foreground md:sr-only"
