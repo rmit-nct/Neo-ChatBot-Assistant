@@ -3,7 +3,14 @@ import { useId } from 'react'
 import { useT } from '@/i18n'
 import type { EbMember } from '@/lib/types'
 
-const departments = ['Technology', 'Human', 'Marcom']
+const marketing = 'Marketing Communications'
+const departments = ['Technology', 'Human', marketing]
+
+export function normalizeDepartment(raw: string) {
+  const value = raw.trim()
+  return value.toLowerCase() === 'marcom' ? marketing : value
+}
+
 // The EB contract has one department string. Keep its values independent of the UI language.
 const specializations = [
   { value: 'Technology (Software)', label: 'software' },
@@ -11,7 +18,7 @@ const specializations = [
 ] as const
 
 function readDepartment(raw: string) {
-  const value = raw.trim()
+  const value = normalizeDepartment(raw)
   const specialization = specializations.find((option) => option.value === value)
   const department = specialization ? 'Technology' : departments.find((name) => name === value)
   return { department, specialization }
@@ -61,7 +68,7 @@ export function EbDepartmentField({
               onBlur={onBlur}
               aria-invalid={!department && (touched || !!previous)}
               aria-describedby={previous ? `${id}-previous` : undefined}
-              className="h-11 w-full min-w-0 cursor-pointer touch-manipulation appearance-none rounded-md border border-input bg-card pr-7 pl-3 text-base text-foreground shadow-xs hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive md:text-sm"
+              className="h-11 w-full min-w-0 cursor-pointer touch-manipulation appearance-none rounded-md border border-input bg-card pr-7 pl-3 text-sm text-foreground shadow-xs hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
             >
               <option value="" disabled hidden>
                 {t('chooseDepartment')}

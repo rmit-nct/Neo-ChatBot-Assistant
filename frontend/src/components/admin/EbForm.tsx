@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
 import type { EbMember, EbTerm } from '@/lib/types'
-import { EbDepartmentField, isEbDepartmentValid } from './EbDepartmentField'
+import { EbDepartmentField, isEbDepartmentValid, normalizeDepartment } from './EbDepartmentField'
 import { EmptyState } from './States'
 
 export function isEbFormValid(term: EbTerm): boolean {
@@ -32,7 +32,7 @@ export function sortKey(term: EbTerm): string {
     members: term.members.map((m) => ({
       fullName: m.fullName.trim(),
       role: m.role.trim(),
-      department: m.department.trim(),
+      department: normalizeDepartment(m.department),
     })),
   })
 }
@@ -118,7 +118,7 @@ export function EbForm({
         ...m,
         fullName: m.fullName.trim(),
         role: m.role.trim(),
-        department: m.department.trim(),
+        department: normalizeDepartment(m.department),
       })),
     })
   }

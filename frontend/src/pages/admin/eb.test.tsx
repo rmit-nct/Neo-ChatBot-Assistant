@@ -35,14 +35,36 @@ describe('current EB form', () => {
     expect(screen.getByRole('textbox', { name: 'Full name President' })).toHaveValue('Tin Lam')
     expect(screen.getByRole('textbox', { name: 'Role President' })).toBeEnabled()
     const options = within(department('President')).getAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual(['Technology', 'Human', 'Marcom'])
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Technology',
+      'Human',
+      'Marketing Communications',
+    ])
     expect(department('President')).toHaveValue('Human')
-    expect(department('Secretary')).toHaveValue('Marcom')
+    expect(department('Secretary')).toHaveValue('Marketing Communications')
     expect(department('Vice President')).toHaveValue('Technology')
     expect(specialization('Vice President').getByRole('radio', { name: 'Software' })).toBeChecked()
     expect(specialization('Head of Tech').getByRole('radio', { name: 'Hardware' })).toBeChecked()
     expect(screen.getAllByRole('radio')).toHaveLength(4)
   })
+
+  it.each(['Marcom', 'MarCom'])(
+    'expands %s without marking the roster as edited',
+    async (alias) => {
+      const user = userEvent.setup()
+      const term = await mockApi.getEbTerm()
+      term.members[2].department = alias
+      await mockApi.saveEbTerm(term)
+      await renderLoaded()
+      expect(department('Secretary')).toHaveDisplayValue('Marketing Communications')
+      const save = screen.getByRole('button', { name: 'Save and re-index' })
+      expect(save).toBeDisabled()
+      await user.selectOptions(department('President'), 'Marketing Communications')
+      await user.click(save)
+      await screen.findByText('Nothing changed yet.')
+      expect((await mockApi.getEbTerm()).members[2].department).toBe('Marketing Communications')
+    },
+  )
 
   it('requires a Technology choice, clears it on department change and discards both edits', async () => {
     const user = userEvent.setup()
@@ -58,7 +80,7 @@ describe('current EB form', () => {
     await user.keyboard('{ArrowRight}')
     expect(group.getByRole('radio', { name: 'Hardware' })).toBeChecked()
     expect(save).toBeEnabled()
-    await user.selectOptions(select, 'Marcom')
+    await user.selectOptions(select, 'Marketing Communications')
     expect(
       screen.queryByRole('group', { name: 'Specialization President' }),
     ).not.toBeInTheDocument()
@@ -84,7 +106,7 @@ describe('current EB form', () => {
     expect(saved.members.map((m) => m.department)).toEqual([
       'Technology (Software)',
       'Technology (Hardware)',
-      'Marcom',
+      'Marketing Communications',
       'Human',
       'Human',
     ])

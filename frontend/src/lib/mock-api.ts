@@ -91,7 +91,7 @@ function makeEbTerm(): EbTerm {
         id: 'm3',
         fullName: 'Thao Linh Pham',
         role: 'Secretary',
-        department: 'Marcom',
+        department: 'Marketing Communications',
       },
       {
         id: 'm4',
