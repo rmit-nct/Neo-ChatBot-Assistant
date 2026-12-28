@@ -1,19 +1,48 @@
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FileText, Flag, LogOut, Menu, Users, X } from 'lucide-react'
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useTheme } from 'next-themes'
+import { type MouseEvent, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { BrandMark } from '@/components/BrandMark'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { signOut, useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
+import type { EbTerm } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export function AdminShell() {
   const { t } = useT()
   const { adminEmail } = useSession()
   const navigate = useNavigate()
+  const editingEb = useMatch('/admin/eb')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { resolvedTheme } = useTheme()
+  // Keep the draft in this signed-in shell across browser Back/Forward.
+  const draft = useRef<EbTerm | null>(null)
+  const [pending, setPending] = useState<(() => void) | null>(null)
+
+  function followLink(event: MouseEvent<HTMLAnchorElement>, to: string) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    if (draft.current && (to === '/' || (editingEb && to !== '/admin/eb'))) {
+      event.preventDefault()
+      setPending(() => () => {
+        setMobileMenuOpen(false)
+        navigate(to)
+      })
+    } else setMobileMenuOpen(false)
+  }
+
   const { data: flags } = useQuery({
     queryKey: ['flags'],
     queryFn: api.listFlags,
@@ -40,6 +69,32 @@ export function AdminShell() {
 
   return (
     <div className="min-h-svh bg-background lg:flex">
+      <meta
+        name="theme-color"
+        content={resolvedTheme === 'dark' ? 'hsl(244.3 24.1% 11.4%)' : 'hsl(210 62.5% 96.9%)'}
+      />
+      <AlertDialog
+        open={!!pending}
+        onOpenChange={(open) => {
+          if (!open) setPending(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>{t('leaveUnsaved')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('loseEbChanges')}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('keepEditing')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                draft.current = null
+                pending?.()
+              }}
+            >
+              {t('discardChanges')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-2"
@@ -51,7 +106,7 @@ export function AdminShell() {
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => followLink(e, '/')}
               aria-label={t('backToChatbot')}
               title={t('backToChatbot')}
               className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -86,7 +141,7 @@ export function AdminShell() {
               <NavLink
                 key={to}
                 to={to}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => followLink(e, to)}
                 className={({ isActive }) =>
                   cn(
                     'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium',
@@ -123,7 +178,9 @@ export function AdminShell() {
               </span>
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() =>
+                  draft.current ? setPending(() => handleSignOut) : void handleSignOut()
+                }
                 className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-sidebar-accent"
               >
                 <LogOut className="size-4" aria-hidden="true" />
@@ -134,7 +191,7 @@ export function AdminShell() {
         </div>
       </aside>
       <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
-        <Outlet />
+        <Outlet context={draft} />
       </main>
     </div>
   )

@@ -35,7 +35,10 @@ export function LoginPage() {
     if (!password) next.password = t('invalidPassword')
     setErrors(next)
     setFormError(null)
-    if (Object.keys(next).length > 0) return
+    if (next.email || next.password) {
+      document.getElementById(next.email ? 'email' : 'password')?.focus()
+      return
+    }
     setSubmitting(true)
     const { error } = await signIn(email, password)
     setSubmitting(false)
@@ -49,6 +52,7 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-svh items-center justify-center bg-[#1e2235] p-4 sm:p-8">
+      <meta name="theme-color" content="#1e2235" />
       <div className="relative w-full max-w-4xl overflow-visible">
         <div className="relative overflow-hidden rounded-3xl bg-[#2c334c] px-6 pt-10 pb-24 text-white shadow-2xl ring-1 ring-white/10 sm:px-12 sm:pt-14 sm:pb-24">
           {/* Decorative top-left layered organic shapes */}
@@ -118,6 +122,9 @@ export function LoginPage() {
                 <div className="relative">
                   <Input
                     id="email"
+                    name="email"
+                    spellCheck={false}
+                    aria-describedby={errors.email ? 'email-error' : undefined}
                     type="email"
                     autoComplete="email"
                     placeholder={t('emailPlaceholder')}
@@ -134,7 +141,9 @@ export function LoginPage() {
                   )}
                 </div>
                 {errors.email ? (
-                  <p className="text-xs text-red-300">{errors.email}</p>
+                  <p id="email-error" aria-live="polite" className="text-xs text-red-300">
+                    {errors.email}
+                  </p>
                 ) : (
                   emailValid && <p className="text-xs text-nct-amber">{t('emailValidHint')}</p>
                 )}
@@ -147,6 +156,9 @@ export function LoginPage() {
                 <div className="relative">
                   <Input
                     id="password"
+                    name="password"
+                    spellCheck={false}
+                    aria-describedby={errors.password ? 'password-error' : undefined}
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder={t('passwordPlaceholder')}
@@ -168,7 +180,11 @@ export function LoginPage() {
                     )}
                   </button>
                 </div>
-                {errors.password && <p className="text-xs text-red-300">{errors.password}</p>}
+                {errors.password && (
+                  <p id="password-error" aria-live="polite" className="text-xs text-red-300">
+                    {errors.password}
+                  </p>
+                )}
               </div>
 
               <Button

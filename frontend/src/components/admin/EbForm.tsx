@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
-import type { FormEvent } from 'react'
+import type { FormEvent, RefObject } from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -47,11 +48,16 @@ export function EbForm({
   onDiscard?: () => void
 }) {
   const { t } = useT()
-  const [term, setTerm] = useState<EbTerm>(initial)
+  const draft = useOutletContext<RefObject<EbTerm | null> | null>()
+  const [term, setTerm] = useState<EbTerm>(() => draft?.current ?? initial)
   const [touched, setTouched] = useState(false)
 
   const dirty = useMemo(() => sortKey(term) !== sortKey(initial), [term, initial])
   const invalid = touched && !isEbFormValid(term)
+
+  useEffect(() => {
+    if (draft) draft.current = dirty ? term : null
+  }, [draft, dirty, term])
 
   useEffect(() => {
     if (!dirty) return

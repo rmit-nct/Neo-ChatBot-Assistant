@@ -48,4 +48,9 @@ describe('dashboard', () => {
     expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Questions (7 days)')).toBeInTheDocument()
   })
+
+  it('restores the reporting period from a shared URL', async () => {
+    renderWithProviders(<DashboardPage />, { route: '/admin/dashboard?range=30' })
+    expect(await screen.findByText('Questions (30 days)')).toBeInTheDocument()
+  })
 })

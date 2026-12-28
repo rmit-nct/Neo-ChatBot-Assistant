@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
 import { ColumnChart, RankedBars } from '@/components/admin/Charts'
 import { categoryLabelKeys } from '@/components/admin/categories'
@@ -21,7 +20,14 @@ const RANGE_LABEL = {
 
 export function DashboardPage() {
   const { t } = useT()
-  const [range, setRange] = useState<Range>('14')
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('range')
+  const range: Range = requested === '7' || requested === '30' ? requested : '14'
+  function setRange(value: Range) {
+    const next = new URLSearchParams(params)
+    next.set('range', value)
+    setParams(next, { replace: true })
+  }
   const days = Number(range)
 
   const statsQuery = useQuery({
@@ -118,8 +124,8 @@ export function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-border bg-card p-6 lg:col-span-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-6 lg:col-span-2">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold">{t('questionsPerDay')}</h2>
                 <p className="text-sm text-muted-foreground">{t('totalQuestions', { total })}</p>
@@ -144,7 +150,7 @@ export function DashboardPage() {
               </p>
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <h2 className="mb-4 text-base font-semibold">{t('mostAskedTopics')}</h2>
               <RankedBars
                 ariaLabel={t('chartSummary')}
@@ -162,7 +168,7 @@ export function DashboardPage() {
               />
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-6">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <h2 className="mb-4 text-base font-semibold">{t('mostFlagged')}</h2>
               {statsQuery.data.topFlagged.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('noFlagsTop3')}</p>
@@ -176,7 +182,7 @@ export function DashboardPage() {
                       >
                         <span className="min-w-0">
                           <span className="mr-2 font-semibold text-muted-foreground">{i + 1}.</span>
-                          <span className="font-medium">{flag.question}</span>
+                          <span className="font-medium wrap-anywhere">{flag.question}</span>
                           <span className="block truncate text-muted-foreground">
                             {flag.documentTitle}
                           </span>

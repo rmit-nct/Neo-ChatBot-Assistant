@@ -122,4 +122,20 @@ describe('admin auth', () => {
 
     await waitFor(() => expect(screen.getByText('documents screen')).toBeInTheDocument())
   })
+
+  it('associates login errors with the fields and focuses the first invalid input', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<LoginPage />)
+    const email = screen.getByLabelText('Email')
+    expect(email).toHaveAttribute('name', 'email')
+    expect(email).toHaveAttribute('spellcheck', 'false')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('name', 'password')
+    const submit = screen.getByRole('button', { name: 'Sign in' })
+    await user.click(submit)
+    expect(email).toHaveFocus()
+    expect(email).toHaveAccessibleDescription('Enter a valid email address.')
+    await user.type(email, DEMO_ADMIN.email)
+    await user.click(submit)
+    expect(screen.getByLabelText('Password')).toHaveFocus()
+  })
 })

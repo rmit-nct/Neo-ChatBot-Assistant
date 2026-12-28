@@ -37,7 +37,7 @@ import {
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
 import { api } from '@/lib/api'
-import type { DocStatus, Document } from '@/lib/types'
+import type { Document } from '@/lib/types'
 import { CATEGORIES } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -51,8 +51,9 @@ function NewDocumentButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-type SortKey = 'title' | 'category' | 'sourceFile' | 'updatedAt' | 'status'
-type SortDir = 'asc' | 'desc'
+const PAGE_SIZE = 20
+const sortKeys = ['title', 'category', 'sourceFile', 'updatedAt', 'status'] as const
+type SortKey = (typeof sortKeys)[number]
 
 function SelectAllCheckbox({
   checked,
@@ -88,16 +89,24 @@ export function DocumentsPage() {
   const queryClient = useQueryClient()
   const searchId = useId()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [search, setSearch] = useState('')
-  const initialCategory = searchParams.get('category')
-  const [category, setCategory] = useState<string>(
-    initialCategory && (CATEGORIES as readonly string[]).includes(initialCategory)
-      ? initialCategory
-      : 'all',
-  )
-  const [statusFilter, setStatusFilter] = useState<'all' | DocStatus>('all')
-  const [sortKey, setSortKey] = useState<SortKey>('updatedAt')
-  const [sortDir, setSortDir] = useState<SortDir>('desc')
+  const search = searchParams.get('q') ?? ''
+  const category = CATEGORIES.find((c) => c === searchParams.get('category')) ?? 'all'
+  const status = searchParams.get('status')
+  const statusFilter = status === 'indexed' || status === 'indexing' ? status : 'all'
+  const sortKey = sortKeys.find((key) => key === searchParams.get('sort')) ?? 'updatedAt'
+  const sortDir = searchParams.get('dir') === 'asc' ? 'asc' : 'desc'
+  const requestedPage = Number(searchParams.get('page'))
+
+  function updateParams(changes: Record<string, string>, resetPage = true) {
+    const next = new URLSearchParams(searchParams)
+    if (resetPage) next.delete('page')
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    setSearchParams(next, { replace: true })
+  }
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   // Arriving from Flagged answers (`?doc=<id>`) opens that document.
@@ -148,26 +157,28 @@ export function DocumentsPage() {
       .sort((a, b) => a[sortKey].localeCompare(b[sortKey]) * direction)
   }, [allDocs, search, category, statusFilter, sortKey, sortDir])
 
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const page = Number.isSafeInteger(requestedPage)
+    ? Math.min(pageCount, Math.max(1, requestedPage))
+    : 1
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: clear selection when filters change
   useEffect(() => {
     setSelectedIds(new Set())
-  }, [search, category, statusFilter])
+  }, [search, category, statusFilter, sortKey, sortDir, page])
 
-  const selectedDocs = filtered.filter((doc) => selectedIds.has(doc.id))
-  const allSelected = filtered.length > 0 && selectedDocs.length === filtered.length
+  const selectedDocs = visible.filter((doc) => selectedIds.has(doc.id))
+  const allSelected = visible.length > 0 && selectedDocs.length === visible.length
   const someSelected = selectedDocs.length > 0 && !allSelected
 
   function toggleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))
-      return
-    }
-    setSortKey(key)
-    setSortDir(key === 'updatedAt' ? 'desc' : 'asc')
+    const ascending = sortKey === key ? sortDir === 'desc' : key !== 'updatedAt'
+    updateParams({ sort: key, dir: ascending ? 'asc' : 'desc' })
   }
 
   function toggleAll() {
-    setSelectedIds(allSelected ? new Set() : new Set(filtered.map((doc) => doc.id)))
+    setSelectedIds(allSelected ? new Set() : new Set(visible.map((doc) => doc.id)))
   }
 
   function toggleOne(id: string) {
@@ -203,7 +214,7 @@ export function DocumentsPage() {
 
   function closeDialog() {
     setDialog((prev) => ({ ...prev, open: false }))
-    if (requestedDocId) setSearchParams({}, { replace: true })
+    if (requestedDocId) updateParams({ doc: '' }, false)
   }
 
   const requestedDoc = requestedDocId ? allDocs.find((doc) => doc.id === requestedDocId) : undefined
@@ -257,11 +268,14 @@ export function DocumentsPage() {
             type="search"
             placeholder={t('searchByTitle')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => updateParams({ q: e.target.value })}
             className="h-11 pl-9"
           />
         </div>
-        <Select value={category} onValueChange={setCategory}>
+        <Select
+          value={category}
+          onValueChange={(v) => updateParams({ category: v === 'all' ? '' : v })}
+        >
           <SelectTrigger className="h-11 w-full sm:w-48" aria-label={t('category')}>
             <SelectValue placeholder={categoryLabel} />
           </SelectTrigger>
@@ -274,7 +288,10 @@ export function DocumentsPage() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | DocStatus)}>
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => updateParams({ status: v === 'all' ? '' : v })}
+        >
           <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t('status')}>
             <SelectValue placeholder={statusLabel} />
           </SelectTrigger>
@@ -316,9 +333,7 @@ export function DocumentsPage() {
                 variant="outline"
                 className="h-11"
                 onClick={() => {
-                  setSearch('')
-                  setCategory('all')
-                  setStatusFilter('all')
+                  updateParams({ q: '', category: '', status: '' })
                 }}
               >
                 {t('clearFilters')}
@@ -351,7 +366,7 @@ export function DocumentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((doc) => (
+              {visible.map((doc) => (
                 <TableRow key={doc.id} data-testid="document-row">
                   <TableCell className="w-10">
                     <input
@@ -399,6 +414,33 @@ export function DocumentsPage() {
           </Table>
         )}
       </div>
+
+      {pageCount > 1 && (
+        <nav
+          aria-label={t('documents')}
+          className="flex flex-wrap items-center justify-center gap-3"
+        >
+          <Button
+            variant="outline"
+            className="h-11"
+            disabled={page === 1}
+            onClick={() => updateParams({ page: String(page - 1) }, false)}
+          >
+            {t('previousPage')}
+          </Button>
+          <span aria-live="polite" className="text-sm tabular-nums">
+            {t('pageOf', { page, total: pageCount })}
+          </span>
+          <Button
+            variant="outline"
+            className="h-11"
+            disabled={page === pageCount}
+            onClick={() => updateParams({ page: String(page + 1) }, false)}
+          >
+            {t('nextPage')}
+          </Button>
+        </nav>
+      )}
 
       {openDialog.open && (
         <DocumentDialog

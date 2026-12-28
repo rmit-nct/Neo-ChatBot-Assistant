@@ -124,4 +124,35 @@ describe('documents table', () => {
     await waitFor(() => expect(rows()).toHaveLength(4))
     expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
   })
+
+  it('paginates after filtering and sorting, limiting selection to visible rows', async () => {
+    const user = userEvent.setup()
+    const docs = Array.from({ length: 43 }, (_, i) => ({
+      id: String(i),
+      title: `File ${String(i).padStart(2, '0')}`,
+      category: 'about' as const,
+      status: 'indexed' as const,
+      sourceFile: 'example.pdf',
+      updatedAt: '2026-01-01T00:00:00Z',
+    }))
+    vi.spyOn(api, 'listDocuments').mockResolvedValueOnce([
+      ...docs,
+      { ...docs[0], id: 'other', title: 'Other' },
+    ])
+    renderWithProviders(<DocumentsPage />, {
+      route: '/admin/documents?q=File&category=about&status=indexed&sort=title&dir=asc&page=2',
+    })
+    await screen.findByText('File 20')
+    expect(rows()).toHaveLength(20)
+    expect(screen.queryByText('File 19')).not.toBeInTheDocument()
+    await user.click(screen.getByLabelText('Select all documents on this page'))
+    expect(screen.getByText('20 selected')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(rows()).toHaveLength(3)
+    expect(screen.queryByText('20 selected')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await user.type(screen.getByRole('searchbox'), ' 00')
+    expect(rows()).toHaveLength(1)
+    expect(screen.getByText('File 00')).toBeInTheDocument()
+  })
 })

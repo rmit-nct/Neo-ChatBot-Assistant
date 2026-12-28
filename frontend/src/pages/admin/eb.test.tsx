@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AdminShell } from '@/components/admin/AdminShell'
 
 vi.mock('@/lib/supabase', () => ({
   USE_MOCK: true,
@@ -77,5 +79,29 @@ describe('current EB form', () => {
   it('shows the nothing-changed hint on a pristine form', async () => {
     await renderLoaded()
     expect(screen.getByText('Nothing changed yet.')).toBeInTheDocument()
+  })
+
+  it('keeps EB edits until the admin confirms navigation', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route element={<AdminShell />}>
+          <Route path="/admin/eb" element={<EbPage />} />
+          <Route path="/admin/documents" element={<p>Document list</p>} />
+        </Route>
+      </Routes>,
+      { route: '/admin/eb' },
+    )
+    const term = await screen.findByLabelText('Term')
+    await user.type(term, ' draft')
+    const documents = screen.getByRole('link', { name: 'Documents' })
+    await user.click(documents)
+    await user.click(screen.getByText('Keep editing'))
+    expect(term).toHaveValue('2026-2027 draft')
+    await user.click(documents)
+    await user.click(within(screen.getByRole('alertdialog')).getByText('Discard changes'))
+    expect(await screen.findByText('Document list')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Current EB' }))
+    expect(await screen.findByLabelText('Term')).toHaveValue('2026-2027')
   })
 })
