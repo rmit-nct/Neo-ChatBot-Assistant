@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpDown, ExternalLink, Pencil, Search, Trash2, Upload } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ExternalLink,
+  Pencil,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -44,6 +53,7 @@ import { USE_MOCK } from '@/lib/supabase'
 import type { Document } from '@/lib/types'
 import { ApiError, CATEGORIES } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import styles from './DocumentsPage.module.css'
 
 function NewDocumentButton({ onClick }: { onClick: () => void }) {
   const { t } = useT()
@@ -76,14 +86,16 @@ function SelectAllCheckbox({
   }, [indeterminate])
 
   return (
-    <input
-      ref={ref}
-      type="checkbox"
-      checked={checked}
-      onChange={onChange}
-      aria-label={label}
-      className="size-4 cursor-pointer accent-primary"
-    />
+    <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        aria-label={label}
+        className="size-4 cursor-pointer accent-primary"
+      />
+    </label>
   )
 }
 
@@ -199,16 +211,28 @@ export function DocumentsPage() {
     })
   }
 
-  function sortHeader(key: SortKey, label: string) {
+  const sortLabels = {
+    title: t('title'),
+    category: t('category'),
+    sourceFile: t('sourceFile'),
+    updatedAt: t('lastUpdated'),
+    status: t('status'),
+  }
+  const SortIcon = sortDir === 'asc' ? ArrowUp : ArrowDown
+
+  function sortHeader(key: SortKey) {
     const active = sortKey === key
     return (
-      <TableHead aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <TableHead
+        key={key}
+        aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      >
         <button
           type="button"
           onClick={() => toggleSort(key)}
           className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold hover:text-foreground"
         >
-          {label}
+          {sortLabels[key]}
           <ArrowUpDown
             className={cn(
               'size-3.5 shrink-0',
@@ -359,7 +383,7 @@ export function DocumentsPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card">
+      <div className="@container/documents rounded-xl border border-border bg-card">
         {query.isLoading ? (
           <LoadingRows cols={6} />
         ) : query.isError ? (
@@ -385,7 +409,7 @@ export function DocumentsPage() {
             }
           />
         ) : (
-          <Table>
+          <Table className={styles.table}>
             <caption className="sr-only">{t('documents')}</caption>
             <TableHeader>
               <TableRow>
@@ -396,12 +420,32 @@ export function DocumentsPage() {
                     onChange={toggleAll}
                     label={t('selectAll')}
                   />
+                  <div className={styles.compactSort}>
+                    <select
+                      aria-label={t('sortBy')}
+                      name="sort"
+                      className="h-11 min-w-0 flex-1 cursor-pointer rounded-md border border-border bg-card px-2 text-sm text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      value={sortKey}
+                      onChange={(event) => toggleSort(event.target.value as SortKey)}
+                    >
+                      {sortKeys.map((key) => (
+                        <option key={key} value={key}>
+                          {sortLabels[key]}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 transition-colors"
+                      aria-label={t(sortDir === 'asc' ? 'sortDescending' : 'sortAscending')}
+                      onClick={() => toggleSort(sortKey)}
+                    >
+                      <SortIcon aria-hidden="true" />
+                    </Button>
+                  </div>
                 </TableHead>
-                {sortHeader('title', t('title'))}
-                {sortHeader('category', t('category'))}
-                {sortHeader('sourceFile', t('sourceFile'))}
-                {sortHeader('updatedAt', t('lastUpdated'))}
-                {sortHeader('status', t('status'))}
+                {sortKeys.map(sortHeader)}
                 <TableHead>
                   <span className="sr-only">
                     {t('edit')} / {t('delete')}
@@ -412,28 +456,40 @@ export function DocumentsPage() {
             <TableBody>
               {visible.map((doc) => (
                 <TableRow key={doc.id} data-testid="document-row">
-                  <TableCell className="w-10">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(doc.id)}
-                      onChange={() => toggleOne(doc.id)}
-                      aria-label={t('selectDocument', { title: doc.title })}
-                      className="size-4 cursor-pointer accent-primary"
-                    />
+                  <TableCell className={styles.check}>
+                    <label className="flex size-11 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(doc.id)}
+                        onChange={() => toggleOne(doc.id)}
+                        aria-label={t('selectDocument', { title: doc.title })}
+                        className="size-4 cursor-pointer accent-primary"
+                      />
+                    </label>
                   </TableCell>
-                  <TableCell className="min-w-40 max-w-72 whitespace-normal wrap-anywhere font-medium">
+                  <TableCell
+                    className={cn(
+                      styles.title,
+                      'min-w-40 max-w-72 whitespace-normal wrap-anywhere font-medium',
+                    )}
+                  >
                     {doc.title}
                   </TableCell>
-                  <TableCell>{t(categoryLabelKeys[doc.category])}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className={styles.category}>
+                    {t(categoryLabelKeys[doc.category])}
+                  </TableCell>
+                  <TableCell className={cn(styles.file, 'text-muted-foreground')}>
                     {doc.sourceFile === '—' ? (
                       t('fileUnavailable')
                     ) : USE_MOCK ? (
-                      doc.sourceFile
+                      <span className="block max-w-40 truncate" title={doc.sourceFile}>
+                        {doc.sourceFile}
+                      </span>
                     ) : (
                       <button
                         type="button"
-                        className="inline-flex min-h-11 max-w-56 items-center gap-2 underline underline-offset-4 hover:text-foreground"
+                        className="inline-flex min-h-11 max-w-full @min-[54rem]/documents:max-w-40 items-center gap-2 underline underline-offset-4 hover:text-foreground"
+                        title={doc.sourceFile}
                         onClick={() => original.mutate(doc)}
                         aria-label={`${t('openOriginal')} ${doc.title}`}
                       >
@@ -442,18 +498,18 @@ export function DocumentsPage() {
                       </button>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={styles.updated}>
                     <DateCell iso={doc.updatedAt} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={styles.status}>
                     <DocStatusChip status={doc.status} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className={styles.actions}>
                     <div className="flex justify-end gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-11"
+                        className="size-11 transition-colors"
                         aria-label={`${t('edit')}: ${doc.title}`}
                         onClick={() => openEdit(doc)}
                       >
@@ -462,7 +518,7 @@ export function DocumentsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-11 text-destructive-text hover:text-destructive-text"
+                        className="size-11 transition-colors text-destructive-text hover:text-destructive-text"
                         aria-label={`${t('delete')}: ${doc.title}`}
                         onClick={() => setDeleting(doc)}
                       >

@@ -15,11 +15,14 @@ import {
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
 import type { EbMember, EbTerm } from '@/lib/types'
+import { EbDepartmentField, isEbDepartmentValid } from './EbDepartmentField'
 import { EmptyState } from './States'
 
 export function isEbFormValid(term: EbTerm): boolean {
   if (!term.term.trim() || !term.effectiveFrom) return false
-  return term.members.every((m) => m.fullName.trim() && m.role.trim() && m.department.trim())
+  return term.members.every(
+    (m) => m.fullName.trim() && m.role.trim() && isEbDepartmentValid(m.department),
+  )
 }
 
 export function sortKey(term: EbTerm): string {
@@ -171,14 +174,14 @@ export function EbForm({
             }
           />
         ) : (
-          <Table className="block md:table">
+          <Table className="block md:table md:table-fixed">
             <caption className="sr-only">{t('currentEb')}</caption>
             <TableHeader className="hidden md:table-header-group">
               <TableRow>
                 <TableHead className="text-xs font-semibold">{t('fullName')}</TableHead>
                 <TableHead className="text-xs font-semibold">{t('role')}</TableHead>
-                <TableHead className="text-xs font-semibold">{t('department')}</TableHead>
-                <TableHead>
+                <TableHead className="w-[47%] text-xs font-semibold">{t('department')}</TableHead>
+                <TableHead className="w-15">
                   <span className="sr-only">{t('remove')}</span>
                 </TableHead>
               </TableRow>
@@ -220,25 +223,12 @@ export function EbForm({
                       aria-invalid={touched && !member.role.trim()}
                     />
                   </TableCell>
-                  <TableCell className="block p-0 md:table-cell md:p-2">
-                    <span className="mb-1 block text-xs font-medium text-muted-foreground md:hidden">
-                      {t('department')}
-                    </span>
-                    <Input
-                      name={`member-${member.id}-department`}
-                      autoComplete="off"
-                      value={member.department}
-                      onChange={(e) =>
-                        updateMember(member.id, {
-                          department: e.target.value,
-                        })
-                      }
+                  <TableCell className="block min-w-0 p-0 md:table-cell md:p-2">
+                    <EbDepartmentField
+                      member={member}
+                      touched={touched}
+                      onChange={(department) => updateMember(member.id, { department })}
                       onBlur={() => setTouched(true)}
-                      className="h-11 min-w-32"
-                      aria-label={`${t('department')} ${member.role || member.id}`}
-                      aria-required="true"
-                      aria-describedby={invalid ? 'eb-error' : undefined}
-                      aria-invalid={touched && !member.department.trim()}
                     />
                   </TableCell>
                   <TableCell className="flex justify-end p-0 md:table-cell md:p-2">

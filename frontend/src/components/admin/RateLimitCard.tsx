@@ -14,13 +14,23 @@ import { ErrorState } from './States'
 function RateLimitForm({ initial }: { initial: RateLimit }) {
   const { t } = useT()
   const queryClient = useQueryClient()
-  const [questions, setQuestions] = useState(String(initial.questions))
-  const [perMinutes, setPerMinutes] = useState(String(initial.perMinutes))
+  // Untouched fields follow the server. Keep typed values across background refetches.
+  const [draft, setDraft] = useState<Partial<Record<keyof RateLimit, string>>>({})
+  const questions = draft.questions ?? String(initial.questions)
+  const perMinutes = draft.perMinutes ?? String(initial.perMinutes)
+
+  function edit(field: keyof RateLimit, value: string) {
+    setDraft((prev) => ({
+      ...prev,
+      [field]: value === String(initial[field]) ? undefined : value,
+    }))
+  }
 
   const mutation = useMutation({
     mutationFn: (limit: RateLimit) => api.saveRateLimit(limit),
     onSuccess: (saved) => {
       queryClient.setQueryData(['rate-limit'], saved)
+      setDraft({})
       toast.success(t('limitSaved'))
     },
     onError: () => toast.error(t('error')),
@@ -52,7 +62,8 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             min={1}
             step={1}
             value={questions}
-            onChange={(e) => setQuestions(e.target.value)}
+            disabled={mutation.isPending}
+            onChange={(e) => edit('questions', e.target.value)}
             className="h-11 w-full sm:w-32"
             aria-invalid={!Number.isSafeInteger(q) || q < 1}
             aria-required="true"
@@ -70,7 +81,8 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             min={1}
             step={1}
             value={perMinutes}
-            onChange={(e) => setPerMinutes(e.target.value)}
+            disabled={mutation.isPending}
+            onChange={(e) => edit('perMinutes', e.target.value)}
             className="h-11 w-full sm:w-32"
             aria-invalid={!Number.isSafeInteger(m) || m < 1}
             aria-required="true"
@@ -82,9 +94,22 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
           {t('positiveInteger')}
         </p>
       )}
-      <Button type="submit" className="h-11" disabled={!valid || !changed || mutation.isPending}>
-        {mutation.isPending ? t('saving') : t('saveLimit')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" className="h-11" disabled={!valid || !changed || mutation.isPending}>
+          {mutation.isPending ? t('saving') : t('saveLimit')}
+        </Button>
+        {changed && (
+          <Button
+            type="button"
+            className="h-11"
+            variant="ghost"
+            disabled={mutation.isPending}
+            onClick={() => setDraft({})}
+          >
+            {t('discardChanges')}
+          </Button>
+        )}
+      </div>
     </form>
   )
 }
@@ -104,10 +129,13 @@ export function RateLimitCard() {
           <Skeleton className="h-11 w-32" />
           <Skeleton className="h-11 w-24" />
         </div>
-      ) : query.isError || !query.data ? (
+      ) : !query.data ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : (
-        <RateLimitForm key={query.dataUpdatedAt} initial={query.data} />
+        <>
+          <RateLimitForm initial={query.data} />
+          {query.isRefetchError && <ErrorState onRetry={() => query.refetch()} />}
+        </>
       )}
     </section>
   )

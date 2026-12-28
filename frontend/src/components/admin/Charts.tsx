@@ -33,7 +33,7 @@ export function ColumnChart({
     { key: 'mid', value: Math.round(max / 2) },
     { key: 'zero', value: 0 },
   ]
-  const showEvery = data.length > 16 ? 3 : data.length > 8 ? 2 : 1
+  const showEvery = data.length > 16 ? 4 : data.length > 8 ? 2 : 1
   const mid = Math.floor(data.length / 2)
   const last = data.length - 1
   return (
@@ -80,12 +80,12 @@ export function ColumnChart({
             </div>
             <div className="mt-2 flex gap-1" aria-hidden="true">
               {data.map((d, i) => {
-                const showDesktop = i % showEvery === 0 || d.highlight
+                const showDesktop = i === last || (i % showEvery === 0 && last - i >= showEvery)
                 const showMobile = i === 0 || i === mid || i === last
                 return (
                   <span
                     key={d.key}
-                    className="min-w-0 flex-1 whitespace-nowrap text-center text-[10px] tabular-nums text-muted-foreground"
+                    className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-[10px] tabular-nums text-muted-foreground first:justify-start last:justify-end"
                   >
                     {showMobile && <span className="md:hidden">{d.label}</span>}
                     {showDesktop && <span className="hidden md:inline">{d.label}</span>}

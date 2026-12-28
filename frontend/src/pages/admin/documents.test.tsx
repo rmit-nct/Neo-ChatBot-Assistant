@@ -214,4 +214,37 @@ describe('documents table', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a file that is not empty.')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
+
+  it('keeps title and category searchable after replacing only the file', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByRole('button', { name: /Edit: Club history/ }))
+    await user.upload(
+      screen.getByLabelText('Browse files'),
+      new File(['replacement'], 'new-history.md'),
+    )
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await screen.findByText('new-history.md')
+    await user.type(screen.getByRole('searchbox'), 'history')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toHaveTextContent('Club history 2019–2026')
+    expect(rows()[0]).toHaveTextContent('History')
+    expect(rows()[0]).toHaveTextContent('new-history.md')
+  })
+
+  it('keeps compact sorting, edit and delete actions tied to the same document', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPage />)
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Sort by' }), 'title')
+    expect(rows()[0]).toHaveTextContent('Club history')
+    await user.click(screen.getByRole('button', { name: 'Sort descending' }))
+    const first = within(rows()[0])
+    await user.click(first.getByRole('button', { name: 'Edit: Project archive 2026' }))
+    expect(screen.getByLabelText('Title')).toHaveValue('Project archive 2026')
+    await user.click(screen.getByText('Cancel'))
+    await user.click(first.getByRole('button', { name: 'Delete: Project archive 2026' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Project archive 2026')
+    await user.click(screen.getByText('Cancel'))
+    expect(rows()).toHaveLength(6)
+  })
 })

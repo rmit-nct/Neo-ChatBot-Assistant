@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, FileText, Info, Search } from 'lucide-react'
+import { ArrowLeft, Check, FileText, Info, Search } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -41,6 +41,8 @@ export function FlagsPage() {
     setSearchParams(next, { replace: true })
   }
   const searchId = useId()
+  const detailId = useId()
+  const selectedButton = useRef<HTMLButtonElement>(null)
   const detailRef = useRef<HTMLElement | null>(null)
 
   const resolveMutation = useMutation({
@@ -84,18 +86,27 @@ export function FlagsPage() {
     visible.find((f) => f.status === 'open') ??
     visible[0]
 
-  function select(flag: Flag) {
+  function backToList() {
+    const target = selectedButton.current ?? document.getElementById(searchId)
+    target?.focus()
+  }
+
+  function select(flag: Flag, keyboard: boolean) {
     const next = new URLSearchParams(searchParams)
     next.set('flag', flag.id)
     next.set('page', String(page))
     setSearchParams(next, { replace: true })
-    if (window.innerWidth < 1280) {
+    if (keyboard || window.innerWidth < 1280) {
       requestAnimationFrame(() => {
-        detailRef.current?.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'instant'
-            : 'smooth',
-          block: 'nearest',
+        const panel = detailRef.current
+        if (!panel) return
+        panel.focus({ preventScroll: true })
+        panel.scrollIntoView({
+          behavior:
+            keyboard || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'instant'
+              : 'smooth',
+          block: panel.clientHeight > window.innerHeight ? 'start' : 'nearest',
         })
       })
     }
@@ -266,7 +277,9 @@ export function FlagsPage() {
                           <TableCell className="min-w-44 max-w-64 whitespace-normal font-medium">
                             <button
                               type="button"
-                              onClick={() => select(flag)}
+                              ref={isSelected ? selectedButton : undefined}
+                              aria-controls={detailId}
+                              onClick={(event) => select(flag, event.detail === 0)}
                               aria-pressed={isSelected}
                               className="flex min-h-11 w-full items-center rounded-md text-left underline-offset-4 hover:underline"
                             >
@@ -300,9 +313,18 @@ export function FlagsPage() {
 
         {filteredFlags.length > 0 && (
           <aside
+            id={detailId}
             ref={detailRef}
-            aria-label={t('selectFlag')}
-            className="h-fit space-y-4 rounded-xl border border-border bg-card p-6"
+            tabIndex={-1}
+            aria-label={t('flagDetails')}
+            aria-describedby={`${detailId}-question`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                backToList()
+              }
+            }}
+            className="h-fit min-w-0 scroll-my-4 space-y-4 rounded-xl border border-border bg-card p-4 wrap-anywhere sm:p-6"
           >
             {selected ? (
               <>
@@ -311,12 +333,23 @@ export function FlagsPage() {
                     {t('flagCountLabel', { count: selected.flagCount })}
                   </span>
                   <FlagStatusChip status={selected.status} />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="ml-auto h-11 px-2 transition-colors"
+                    onClick={backToList}
+                  >
+                    <ArrowLeft aria-hidden="true" />
+                    {t('backToFlags')}
+                  </Button>
                 </div>
                 <div>
                   <h2 className="mb-1 text-sm font-semibold text-muted-foreground">
                     {t('question')}
                   </h2>
-                  <p className="font-medium">{selected.question}</p>
+                  <p id={`${detailId}-question`} className="font-medium">
+                    {selected.question}
+                  </p>
                 </div>
                 <div>
                   <h2 className="mb-1 text-sm font-semibold text-muted-foreground">

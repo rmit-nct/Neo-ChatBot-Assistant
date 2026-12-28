@@ -7,7 +7,8 @@ import { categoryLabelKeys } from '@/components/admin/categories'
 import { RateLimitCard } from '@/components/admin/RateLimitCard'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
-import { formatDate, useT } from '@/i18n'
+import { useT } from '@/i18n'
+import { formatDate, localDay } from '@/lib/admin-dates'
 import { api } from '@/lib/api'
 
 type Range = '7' | '14' | '30'
@@ -19,7 +20,7 @@ const RANGE_LABEL = {
 } as const
 
 export function DashboardPage() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [params, setParams] = useSearchParams()
   const requested = params.get('range')
   const range: Range = requested === '7' || requested === '30' ? requested : '14'
@@ -47,7 +48,7 @@ export function DashboardPage() {
   const topics = statsQuery.data?.topics ?? []
   const lastTopic = topics.at(-1)
   const total = perDay.reduce((sum, d) => sum + d.count, 0)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDay()
   const peak = perDay.reduce((best, d) => (d.count > best.count ? d : best), {
     date: '',
     count: 0,
@@ -107,7 +108,7 @@ export function DashboardPage() {
               <p className="text-xs font-medium text-muted-foreground">{t('kpiPeakDay')}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{peak.count}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {peak.date ? formatDate(peak.date) : '—'}
+                {peak.date ? formatDate(peak.date, lang) : '—'}
               </p>
             </div>
             <Link
@@ -139,18 +140,18 @@ export function DashboardPage() {
                 summary={t('perDaySummary', {
                   days,
                   max: peak.count,
-                  peakDate: peak.date ? formatDate(peak.date) : '—',
+                  peakDate: peak.date ? formatDate(peak.date, lang) : '—',
                 })}
                 data={perDay.map((d) => ({
                   key: d.date,
-                  label: formatDate(d.date).slice(0, 5),
-                  fullLabel: formatDate(d.date),
+                  label: formatDate(d.date, lang, 'axis'),
+                  fullLabel: formatDate(d.date, lang),
                   value: d.count,
                   highlight: d.date === today,
                 }))}
               />
               <p className="mt-3 text-xs text-muted-foreground">
-                {t('today')}: {formatDate(today)}
+                {t('today')}: {formatDate(today, lang)}
               </p>
             </section>
 

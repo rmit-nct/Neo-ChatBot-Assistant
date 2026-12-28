@@ -54,4 +54,15 @@ describe('mock api contract', () => {
       status: 404,
     })
   })
+
+  it('treats undefined document fields as omitted for metadata-only edits', async () => {
+    const renamed = await mockApi.updateDocument('d2', { title: 'Timeline', category: undefined })
+    expect(renamed).toMatchObject({ title: 'Timeline', category: 'history' })
+    const moved = await mockApi.updateDocument('d2', { category: 'projects', title: undefined })
+    expect(moved).toMatchObject({
+      title: 'Timeline',
+      category: 'projects',
+      sourceFile: 'history.docx',
+    })
+  })
 })

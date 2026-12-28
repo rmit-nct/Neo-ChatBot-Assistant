@@ -1,3 +1,4 @@
+import { localDay } from './admin-dates'
 import type { AdminApi, DocCategory, Document, EbTerm, Flag, RateLimit } from './types'
 import { ApiError } from './types'
 
@@ -12,7 +13,7 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
 function isoDaysAgo(days: number): string {
   const d = new Date()
   d.setDate(d.getDate() - days)
-  return d.toISOString().slice(0, 10)
+  return localDay(d)
 }
 
 function makeDocuments(): Document[] {
@@ -69,39 +70,40 @@ function makeDocuments(): Document[] {
 }
 
 function makeEbTerm(): EbTerm {
+  // The club FAQ names the president. Department assignments and other members are examples.
   return {
     term: '2026-2027',
     effectiveFrom: isoDaysAgo(90),
     members: [
       {
         id: 'm1',
-        fullName: 'Mai Anh Nguyen',
+        fullName: 'Tin Lam',
         role: 'President',
-        department: 'Executive Board',
+        department: 'Human',
       },
       {
         id: 'm2',
         fullName: 'Quoc Bao Tran',
         role: 'Vice President',
-        department: 'Executive Board',
+        department: 'Technology (Software)',
       },
       {
         id: 'm3',
         fullName: 'Thao Linh Pham',
         role: 'Secretary',
-        department: 'Design',
+        department: 'Marcom',
       },
       {
         id: 'm4',
         fullName: 'Gia Huy Le',
         role: 'Treasurer',
-        department: 'Finance',
+        department: 'Human',
       },
       {
         id: 'm5',
         fullName: 'Ngoc Han Vu',
         role: 'Head of Tech',
-        department: 'Technology',
+        department: 'Technology (Hardware)',
       },
     ],
   }
@@ -236,7 +238,7 @@ export const mockApi: AdminApi = {
       title,
       category,
       sourceFile: file.name,
-      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedAt: localDay(),
       status: 'indexing',
     }
     documents = [doc, ...documents]
@@ -250,9 +252,10 @@ export const mockApi: AdminApi = {
     if (!doc) throw new ApiError('Not found', 404)
     const updated: Document = {
       ...doc,
-      ...patch,
+      title: patch.title ?? doc.title,
+      category: patch.category ?? doc.category,
       sourceFile: file ? file.name : doc.sourceFile,
-      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedAt: localDay(),
       status: file ? 'indexing' : doc.status,
     }
     documents = documents.map((d) => (d.id === id ? updated : d))

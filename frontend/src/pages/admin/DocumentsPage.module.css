@@ -1,0 +1,93 @@
+.compactSort {
+  display: none;
+}
+
+/* Use the available space inside the admin shell, including when the sidebar opens. */
+@container documents (width < 54rem) {
+  .table,
+  .table thead,
+  .table tbody,
+  .table thead tr {
+    display: block;
+  }
+
+  .table th:not(:first-child) {
+    display: none;
+  }
+
+  .table th:first-child {
+    display: flex;
+    width: 100%;
+    height: auto;
+    align-items: center;
+    padding: 0.25rem 0.625rem 0.25rem 0;
+  }
+
+  .compactSort {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check title actions"
+      ". category status"
+      ". file updated";
+    align-items: center;
+    gap: 0.25rem 0;
+    padding: 0.5rem 0.625rem 0.875rem 0;
+  }
+
+  .table td {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table .check {
+    grid-area: check;
+    width: auto;
+  }
+
+  .table .title {
+    grid-area: title;
+    font-weight: 600;
+  }
+
+  .category {
+    grid-area: category;
+    font-size: 0.8125rem;
+  }
+
+  .file {
+    grid-area: file;
+    font-size: 0.8125rem;
+  }
+
+  .file > span {
+    max-width: 100%;
+  }
+
+  .updated {
+    grid-area: updated;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    text-align: right;
+  }
+
+  .status {
+    grid-area: status;
+    text-align: right;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+}

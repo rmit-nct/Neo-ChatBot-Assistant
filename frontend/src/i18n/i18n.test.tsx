@@ -10,7 +10,9 @@ vi.mock('@/lib/supabase', async () => {
 })
 
 import { LanguageSwitch } from '@/components/admin/LanguageSwitch'
+import { DateCell } from '@/components/admin/StatusChips'
 import { useT } from '@/i18n'
+import { formatDate, localDay } from '@/lib/admin-dates'
 import { renderWithProviders } from '@/test/utils'
 
 function Probe() {
@@ -58,9 +60,34 @@ describe('language switch', () => {
     expect(screen.getByTestId('label')).toHaveTextContent('Tài liệu')
   })
 
-  it('formats dates as dd/MM/yyyy in both languages', async () => {
-    const { formatDate } = await import('@/i18n')
-    expect(formatDate('2026-03-07')).toBe('07/03/2026')
+  it('localizes an admin calendar day without shifting it to the previous day', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <LanguageSwitch />
+        <DateCell iso="2026-03-07" />
+      </>,
+    )
+    expect(screen.getByText('7 Mar 2026')).toHaveAttribute('datetime', '2026-03-07')
+    await user.click(screen.getByRole('button', { name: 'VI' }))
+    expect(screen.getByText('07/03/2026')).toHaveAttribute('datetime', '2026-03-07')
+  })
+
+  it('uses the local day for timestamps and dashboard keys near midnight', () => {
+    for (const hour of [0, 23]) {
+      const time = new Date(2026, 2, 7, hour, 30)
+      expect(localDay(time)).toBe('2026-03-07')
+      expect(formatDate(time.toISOString(), 'en')).toBe('7 Mar 2026')
+    }
+  })
+
+  it('formats compact chart labels independently of the year and handles invalid dates', () => {
+    expect(formatDate('2026-12-28', 'en', 'axis')).toBe('28 Dec')
+    const viLabel = new Intl.DateTimeFormat('vi-VN', { month: '2-digit', day: '2-digit' }).format(
+      new Date(2026, 11, 28),
+    )
+    expect(formatDate('2026-12-28', 'vi', 'axis')).toBe(viLabel)
+    expect(formatDate('invalid', 'en')).toBe('—')
   })
 })
 

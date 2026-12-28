@@ -1,4 +1,5 @@
-import { formatDate, useT } from '@/i18n'
+import { useT } from '@/i18n'
+import { formatDate } from '@/lib/admin-dates'
 import type { DocStatus, FlagStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -38,5 +39,6 @@ export function FlagStatusChip({ status }: { status: FlagStatus }) {
 }
 
 export function DateCell({ iso }: { iso: string }) {
-  return <time dateTime={iso}>{formatDate(iso)}</time>
+  const { lang } = useT()
+  return <time dateTime={iso}>{formatDate(iso, lang)}</time>
 }
