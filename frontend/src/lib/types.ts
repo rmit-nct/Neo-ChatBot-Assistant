@@ -17,7 +17,7 @@ export const CATEGORIES: DocCategory[] = [
   'joining',
 ]
 
-export type DocStatus = 'indexed' | 'indexing'
+export type DocStatus = 'indexed' | 'indexing' | 'notIndexed'
 
 export interface Document {
   id: string

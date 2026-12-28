@@ -63,6 +63,7 @@ export const en = {
   cancel: 'Cancel',
   confirm: 'Confirm',
   indexed: 'Indexed',
+  notIndexed: 'Not indexed',
   indexing: 'Indexing',
   noResults: 'No documents match your search.',
   clearFilters: 'Clear filters',

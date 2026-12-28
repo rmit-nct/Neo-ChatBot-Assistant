@@ -65,6 +65,7 @@ export const vi: Dict = {
   cancel: 'Hủy',
   confirm: 'Xác nhận',
   indexed: 'Đã lập chỉ mục',
+  notIndexed: 'Chưa lập chỉ mục',
   indexing: 'Đang lập chỉ mục',
   noResults: 'Không có tài liệu nào khớp với tìm kiếm.',
   clearFilters: 'Xóa bộ lọc',

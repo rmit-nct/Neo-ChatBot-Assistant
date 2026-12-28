@@ -92,7 +92,8 @@ export function DocumentsPage() {
   const search = searchParams.get('q') ?? ''
   const category = CATEGORIES.find((c) => c === searchParams.get('category')) ?? 'all'
   const status = searchParams.get('status')
-  const statusFilter = status === 'indexed' || status === 'indexing' ? status : 'all'
+  const statusFilter =
+    status === 'indexed' || status === 'indexing' || status === 'notIndexed' ? status : 'all'
   const sortKey = sortKeys.find((key) => key === searchParams.get('sort')) ?? 'updatedAt'
   const sortDir = searchParams.get('dir') === 'asc' ? 'asc' : 'desc'
   const requestedPage = Number(searchParams.get('page'))
@@ -234,12 +235,7 @@ export function DocumentsPage() {
     category === 'all'
       ? t('allCategories')
       : t(categoryLabelKeys[category as keyof typeof categoryLabelKeys])
-  const statusLabel =
-    statusFilter === 'all'
-      ? t('allStatuses')
-      : statusFilter === 'indexed'
-        ? t('indexed')
-        : t('indexing')
+  const statusLabel = statusFilter === 'all' ? t('allStatuses') : t(statusFilter)
 
   return (
     <div className="space-y-6">
@@ -298,6 +294,7 @@ export function DocumentsPage() {
           <SelectContent>
             <SelectItem value="all">{t('allStatuses')}</SelectItem>
             <SelectItem value="indexed">{t('indexed')}</SelectItem>
+            <SelectItem value="notIndexed">{t('notIndexed')}</SelectItem>
             <SelectItem value="indexing">{t('indexing')}</SelectItem>
           </SelectContent>
         </Select>

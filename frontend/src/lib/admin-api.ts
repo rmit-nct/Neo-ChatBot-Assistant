@@ -1,9 +1,45 @@
 import { mockApi } from './mock-api'
 import { supabase, USE_MOCK } from './supabase'
-import type { AdminApi, Document, EbTerm, Flag, RateLimit, Stats, UploadProgress } from './types'
+import type {
+  AdminApi,
+  DocCategory,
+  Document,
+  EbTerm,
+  Flag,
+  RateLimit,
+  Stats,
+  UploadProgress,
+} from './types'
 import { ApiError } from './types'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
+
+type ApiCategory = Exclude<DocCategory, 'EB'> | 'eb'
+
+interface ApiDocument {
+  id: string
+  title: string
+  category: ApiCategory
+  source_path: string | null
+  updated_at: string
+  chunk_count: number
+}
+
+function apiCategory(category: DocCategory): ApiCategory {
+  return category === 'EB' ? 'eb' : category
+}
+
+function toDocument(row: ApiDocument): Document {
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category === 'eb' ? 'EB' : row.category,
+    sourceFile: row.source_path?.split('/').pop() || '—',
+    updatedAt: row.updated_at,
+    // Failed ingestion can leave a stored file with no searchable passages.
+    status: row.chunk_count > 0 ? 'indexed' : 'notIndexed',
+  }
+}
 
 async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const { data } = await supabase.auth.getSession()
@@ -28,16 +64,17 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T
 }
 
-async function authUpload<T>(
+async function uploadDocumentFile(
+  method: 'POST' | 'PUT',
   path: string,
   form: FormData,
   onProgress?: UploadProgress,
-): Promise<T> {
+): Promise<Document> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
-  return new Promise<T>((resolve, reject) => {
+  return new Promise<Document>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${BASE}${path}`)
+    xhr.open(method, `${BASE}${path}`)
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) {
@@ -47,7 +84,11 @@ async function authUpload<T>(
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress?.(100)
-        resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T)
+        try {
+          resolve(toDocument(JSON.parse(xhr.responseText)))
+        } catch {
+          reject(new ApiError('Invalid document response', xhr.status))
+        }
       } else {
         reject(new ApiError(xhr.responseText || 'Upload failed', xhr.status))
       }
@@ -58,31 +99,38 @@ async function authUpload<T>(
 }
 
 const httpApi: AdminApi = {
-  listDocuments: () => authFetch<Document[]>('/api/admin/documents'),
+  listDocuments: () =>
+    authFetch<ApiDocument[]>('/api/admin/documents').then((rows) => rows.map(toDocument)),
   uploadDocument: (file, title, category, onProgress) => {
     const form = new FormData()
     form.append('file', file)
     form.append('title', title)
-    form.append('category', category)
-    return authUpload<Document>('/api/admin/documents', form, onProgress)
+    form.append('category', apiCategory(category))
+    return uploadDocumentFile('POST', '/api/admin/documents', form, onProgress)
   },
   updateDocument: async (id, patch, file, onProgress) => {
     let uploaded: Document | undefined
     if (file) {
       const form = new FormData()
       form.append('file', file)
-      uploaded = await authUpload<Document>(`/api/admin/documents/${id}/file`, form, onProgress)
+      uploaded = await uploadDocumentFile(
+        'PUT',
+        `/api/admin/documents/${id}/file`,
+        form,
+        onProgress,
+      )
     }
-    const fields = Object.fromEntries(
-      Object.entries(patch).filter(([, value]) => value !== undefined),
-    )
-    if (Object.keys(fields).length === 0) {
-      return uploaded ?? authFetch<Document>(`/api/admin/documents/${id}`)
+    const path = `/api/admin/documents/${id}`
+    if (patch.title === undefined && patch.category === undefined) {
+      return uploaded ?? authFetch<ApiDocument>(path).then(toDocument)
     }
-    return authFetch<Document>(`/api/admin/documents/${id}`, {
+    return authFetch<ApiDocument>(path, {
       method: 'PATCH',
-      body: JSON.stringify(fields),
-    })
+      body: JSON.stringify({
+        title: patch.title,
+        category: patch.category === undefined ? undefined : apiCategory(patch.category),
+      }),
+    }).then(toDocument)
   },
   deleteDocument: async (id) => {
     await authFetch<void>(`/api/admin/documents/${id}`, { method: 'DELETE' })

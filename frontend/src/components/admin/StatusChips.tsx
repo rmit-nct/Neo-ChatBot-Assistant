@@ -16,7 +16,7 @@ export function DocStatusChip({ status }: { status: DocStatus }) {
         aria-hidden="true"
         className={cn('size-1.5 rounded-full', indexed ? 'bg-success' : 'bg-brand-amber')}
       />
-      {indexed ? t('indexed') : t('indexing')}
+      {t(status)}
     </span>
   )
 }
