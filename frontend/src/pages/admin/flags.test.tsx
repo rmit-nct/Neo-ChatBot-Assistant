@@ -19,6 +19,18 @@ describe('flagged answers', () => {
     resetMockData()
   })
 
+  it('keeps the question, source, status and date together with full-height filters', async () => {
+    renderWithProviders(<FlagsPage />)
+    const question = await screen.findByRole('button', {
+      name: 'Who is the current president of NCT?',
+    })
+    const row = question.closest('tr')
+    expect(row).toHaveTextContent('Executive Board 2026–2027')
+    expect(row).toHaveTextContent('Open')
+    expect(row?.querySelector('time')).toHaveAttribute('datetime')
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveClass('min-h-11')
+  })
+
   it('lists flags and opens the first open flag in the detail panel', async () => {
     renderWithProviders(<FlagsPage />, { route: '/admin/flags' })
 

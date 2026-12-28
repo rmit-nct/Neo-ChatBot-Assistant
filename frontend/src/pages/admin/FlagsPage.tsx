@@ -22,6 +22,7 @@ import { useT } from '@/i18n'
 import { api } from '@/lib/api'
 import type { Flag, FlagStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import styles from './FlagsPage.module.css'
 
 type FlagFilter = 'all' | FlagStatus
 
@@ -254,8 +255,8 @@ export function FlagsPage() {
                 />
               </div>
             ) : (
-              <div className="rounded-xl border border-border bg-card">
-                <Table>
+              <div className="@container/flags rounded-xl border border-border bg-card">
+                <Table className={styles.table}>
                   <caption className="sr-only">{t('flagsTableCaption')}</caption>
                   <TableHeader>
                     <TableRow>
@@ -274,7 +275,7 @@ export function FlagsPage() {
                           data-state={isSelected ? 'selected' : undefined}
                           className={cn(isSelected && 'bg-sidebar-accent')}
                         >
-                          <TableCell className="min-w-44 max-w-64 whitespace-normal font-medium">
+                          <TableCell className="min-w-44 max-w-64 whitespace-normal wrap-anywhere font-medium">
                             <button
                               type="button"
                               ref={isSelected ? selectedButton : undefined}
@@ -286,13 +287,15 @@ export function FlagsPage() {
                               {flag.question}
                             </button>
                           </TableCell>
-                          <TableCell className="max-w-48 truncate text-muted-foreground">
+                          <TableCell
+                            className={cn(styles.source, 'max-w-48 truncate text-muted-foreground')}
+                          >
                             {flag.documentTitle}
                           </TableCell>
                           <TableCell>
                             <FlagStatusChip status={flag.status} />
                           </TableCell>
-                          <TableCell>
+                          <TableCell className={styles.date}>
                             <DateCell iso={flag.flaggedAt} />
                           </TableCell>
                         </TableRow>

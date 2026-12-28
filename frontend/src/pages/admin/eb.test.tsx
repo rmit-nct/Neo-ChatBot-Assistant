@@ -30,6 +30,42 @@ describe('current EB form', () => {
     resetMockData()
   })
 
+  it('focuses the added name and describes missing fields without generated IDs', async () => {
+    const user = userEvent.setup()
+    await renderLoaded()
+    await user.click(screen.getByRole('button', { name: 'Add member' }))
+    const name = screen.getByRole('textbox', { name: 'Full name Member 6' })
+    expect(name).toHaveFocus()
+    await user.tab()
+    expect(name).toHaveAccessibleDescription('Enter a full name.')
+    expect(screen.getByRole('textbox', { name: 'Role Member 6' })).toHaveFocus()
+    expect(department('Member 6')).toHaveAccessibleDescription('Choose a department.')
+  })
+
+  it('locks the roster until a changed term finishes saving', async () => {
+    const user = userEvent.setup()
+    await renderLoaded()
+    let finish = () => {}
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    vi.spyOn(mockApi, 'saveEbTerm').mockImplementationOnce(async (value) => {
+      await pending
+      return value
+    })
+    const term = screen.getByLabelText('Term')
+    await user.clear(term)
+    await user.type(term, '2027-2028')
+    await user.click(screen.getByRole('button', { name: 'Save and re-index' }))
+    expect(term).toBeDisabled()
+    expect(department('President')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add member' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove: President' })).toBeDisabled()
+    finish()
+    await waitFor(() => expect(screen.getByLabelText('Term')).toBeEnabled())
+    expect(screen.getByLabelText('Term')).toHaveValue('2027-2028')
+  })
+
   it('offers only the three club departments and preselects the mock roster', async () => {
     await renderLoaded()
     expect(screen.getByRole('textbox', { name: 'Full name President' })).toHaveValue('Tin Lam')

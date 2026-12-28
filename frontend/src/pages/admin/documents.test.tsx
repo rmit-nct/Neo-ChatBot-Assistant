@@ -24,6 +24,20 @@ describe('documents table', () => {
     resetMockData()
   })
 
+  it.each(['New document', 'Edit: Club history 2019–2026'])(
+    'returns focus to %s on Escape',
+    async (name) => {
+      const user = userEvent.setup()
+      renderWithProviders(<DocumentsPage />)
+      const opener = await screen.findByRole('button', { name })
+      opener.focus()
+      await user.keyboard('{Enter}')
+      await screen.findByRole('dialog')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(opener).toHaveFocus())
+    },
+  )
+
   it('lists every seed document once loaded', async () => {
     renderWithProviders(<DocumentsPage />)
     expect(screen.getByRole('heading', { name: 'Documents' })).toBeInTheDocument()

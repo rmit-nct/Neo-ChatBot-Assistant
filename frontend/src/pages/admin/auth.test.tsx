@@ -51,6 +51,13 @@ describe('admin auth', () => {
     mocks.signInWithPassword.mockClear()
   })
 
+  it('keeps sign-in placeholders legible on the dark login panel', () => {
+    renderWithProviders(<LoginPage />)
+    for (const label of ['Email', 'Password']) {
+      expect(screen.getByLabelText(label)).toHaveClass('placeholder:text-white/65')
+    }
+  })
+
   it('signs in with the demo account and never calls Supabase', async () => {
     const result = await signIn(DEMO_ADMIN.email, DEMO_ADMIN.password)
     expect(result.error).toBeNull()

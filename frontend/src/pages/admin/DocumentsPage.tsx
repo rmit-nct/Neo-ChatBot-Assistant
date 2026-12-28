@@ -9,7 +9,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type MouseEventHandler, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPreferences } from '@/components/admin/AdminPreferences'
@@ -55,7 +55,7 @@ import { ApiError, CATEGORIES } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import styles from './DocumentsPage.module.css'
 
-function NewDocumentButton({ onClick }: { onClick: () => void }) {
+function NewDocumentButton({ onClick }: { onClick: MouseEventHandler<HTMLButtonElement> }) {
   const { t } = useT()
   return (
     <Button className="h-11 min-w-[150px] justify-center whitespace-nowrap" onClick={onClick}>
@@ -257,8 +257,13 @@ export function DocumentsPage() {
       ? { open: true, doc: requestedDoc }
       : dialog
 
-  const openNew = () => setDialog({ open: true, doc: null })
-  const openEdit = (doc: Document) => setDialog({ open: true, doc })
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function openForm(button: HTMLButtonElement, doc: Document | null) {
+    opener.current = button
+    setDialog({ open: true, doc })
+  }
+  const openNew: MouseEventHandler<HTMLButtonElement> = (event) =>
+    openForm(event.currentTarget, null)
 
   const hasFilters = search.trim().length > 0 || category !== 'all' || statusFilter !== 'all'
 
@@ -306,7 +311,7 @@ export function DocumentsPage() {
           value={category}
           onValueChange={(v) => updateParams({ category: v === 'all' ? '' : v })}
         >
-          <SelectTrigger className="h-11 w-full sm:w-48" aria-label={t('category')}>
+          <SelectTrigger className="min-h-11 w-full sm:w-48" aria-label={t('category')}>
             <SelectValue placeholder={categoryLabel} />
           </SelectTrigger>
           <SelectContent>
@@ -322,7 +327,7 @@ export function DocumentsPage() {
           value={statusFilter}
           onValueChange={(v) => updateParams({ status: v === 'all' ? '' : v })}
         >
-          <SelectTrigger className="h-11 w-full sm:w-44" aria-label={t('status')}>
+          <SelectTrigger className="min-h-11 w-full sm:w-44" aria-label={t('status')}>
             <SelectValue placeholder={statusLabel} />
           </SelectTrigger>
           <SelectContent>
@@ -511,7 +516,7 @@ export function DocumentsPage() {
                         size="icon"
                         className="size-11 transition-colors"
                         aria-label={`${t('edit')}: ${doc.title}`}
-                        onClick={() => openEdit(doc)}
+                        onClick={(event) => openForm(event.currentTarget, doc)}
                       >
                         <Pencil className="size-4" aria-hidden="true" />
                       </Button>
@@ -577,6 +582,12 @@ export function DocumentsPage() {
         <DocumentDialog
           open
           initial={openDialog.doc}
+          onReturnFocus={() => {
+            const target = opener.current
+            opener.current = null
+            if (target?.isConnected) target.focus()
+            else document.getElementById(searchId)?.focus()
+          }}
           onOpenChange={(open) => open || closeDialog()}
         />
       )}

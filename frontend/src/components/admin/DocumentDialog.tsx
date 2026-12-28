@@ -45,10 +45,12 @@ import { ApiError, CATEGORIES } from '@/lib/types'
 export function DocumentDialog({
   open,
   onOpenChange,
+  onReturnFocus,
   initial,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onReturnFocus?: () => void
   initial?: Document | null
 }) {
   const { t } = useT()
@@ -156,6 +158,11 @@ export function DocumentDialog({
       </AlertDialog>
       <DialogContent
         className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-md"
+        onCloseAutoFocus={(event) => {
+          if (!onReturnFocus) return
+          event.preventDefault()
+          onReturnFocus()
+        }}
         aria-describedby={undefined}
       >
         <DialogHeader>
@@ -194,7 +201,7 @@ export function DocumentDialog({
                 value={category}
                 onValueChange={(v) => setCategory(v as DocCategory)}
               >
-                <SelectTrigger id="doc-category" className="h-11 w-full">
+                <SelectTrigger id="doc-category" className="min-h-11 w-full">
                   <SelectValue placeholder={t(categoryLabelKeys[category])} />
                 </SelectTrigger>
                 <SelectContent>

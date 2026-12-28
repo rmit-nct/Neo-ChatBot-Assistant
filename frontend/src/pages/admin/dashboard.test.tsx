@@ -19,6 +19,31 @@ describe('dashboard', () => {
     resetMockData()
   })
 
+  it('exposes daily values from the selected range by keyboard and draws no bar for zero', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api, 'getStats').mockResolvedValueOnce({
+      perDay: Array.from({ length: 7 }, (_, i) => ({ date: `2026-03-0${i + 1}`, count: 0 })),
+      topics: [],
+      topFlagged: [],
+    })
+    renderWithProviders(<DashboardPage />, { route: '/admin/dashboard?range=7' })
+    const summary = await screen.findByText('View daily counts')
+    summary.focus()
+    await user.keyboard('{Enter}')
+    const table = screen.getByRole('table', { name: 'Questions per day' }) as HTMLTableElement
+    expect(table.rows).toHaveLength(8)
+    expect(table.rows[1].cells[0]).toHaveTextContent('1 Mar 2026')
+    expect(table.rows[1].cells[1]).toHaveTextContent('0')
+    expect(screen.getByTitle('1 Mar 2026: 0').lastElementChild).toHaveStyle({ height: '0%' })
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: '14 days' }))
+    await screen.findByText('Questions (14 days)')
+    await user.click(screen.getByText('View daily counts'))
+    expect(
+      screen.getByRole('table', { name: 'Questions per day' }).querySelectorAll('tbody tr'),
+    ).toHaveLength(14)
+  })
+
   it('loads stats, charts, flagged answers and rate limit', async () => {
     const statsSpy = vi.spyOn(api, 'getStats')
     renderWithProviders(<DashboardPage />, { route: '/admin/dashboard' })

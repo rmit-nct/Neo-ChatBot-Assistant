@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
         // `bg-card` sits in the same utility layer as utilities passed through
         // `className`; a plain `bg-*` escape hatch loses on source order, so it
         // is a variant that classes like `[&_button]:…` can override.
-        'inline-flex h-11 w-fit items-center rounded-lg border border-border bg-card p-0 [.bg-transparent_&]:bg-transparent',
+        'inline-flex min-h-11 w-fit items-center rounded-lg border border-border bg-card p-0 [.bg-transparent_&]:bg-transparent',
         className,
       )}
     >
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({
           title={option.title}
           onClick={() => onChange(option.value)}
           className={cn(
-            'group relative flex h-full min-w-11 items-center justify-center rounded-lg px-3 text-sm font-medium',
+            'group relative flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-medium',
             value === option.value
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',

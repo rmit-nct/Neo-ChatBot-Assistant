@@ -1,0 +1,43 @@
+@container flags (width < 40rem) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .table td {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  .table td:first-child,
+  .table .source {
+    grid-column: 1 / -1;
+  }
+
+  .table .source,
+  .table .date {
+    font-size: 0.8125rem;
+  }
+
+  .table .source {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

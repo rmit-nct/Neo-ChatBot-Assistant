@@ -71,7 +71,7 @@ export function ColumnChart({
                         d.highlight ? 'bg-brand-amber' : 'bg-brand-steel',
                       )}
                       style={{
-                        height: `${Math.max((d.value / max) * 100, 3)}%`,
+                        height: `${d.value === 0 ? 0 : Math.max((d.value / max) * 100, 3)}%`,
                       }}
                     />
                   </div>

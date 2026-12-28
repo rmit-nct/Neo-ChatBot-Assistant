@@ -130,7 +130,7 @@ export function LoginPage() {
                     placeholder={t('emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 rounded-none border-0 border-b border-white/30 bg-transparent pr-9 pl-0 text-white shadow-none placeholder:text-white/40 focus-visible:border-nct-amber focus-visible:ring-0"
+                    className="h-11 rounded-none border-0 border-b border-white/30 bg-transparent pr-9 pl-0 text-white shadow-none placeholder:text-white/65 focus-visible:border-nct-amber focus-visible:ring-0"
                     aria-invalid={Boolean(errors.email)}
                   />
                   {emailValid && (
@@ -164,7 +164,7 @@ export function LoginPage() {
                     placeholder={t('passwordPlaceholder')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 rounded-none border-0 border-b border-white/30 bg-transparent pr-11 pl-0 text-white shadow-none placeholder:text-white/40 focus-visible:border-nct-amber focus-visible:ring-0"
+                    className="h-11 rounded-none border-0 border-b border-white/30 bg-transparent pr-11 pl-0 text-white shadow-none placeholder:text-white/65 focus-visible:border-nct-amber focus-visible:ring-0"
                     aria-invalid={Boolean(errors.password)}
                   />
                   <button

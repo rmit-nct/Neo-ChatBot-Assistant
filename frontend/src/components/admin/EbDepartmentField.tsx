@@ -32,10 +32,12 @@ export function isEbDepartmentValid(value: string) {
 
 export function EbDepartmentField({
   member,
+  context,
   touched,
   onChange,
   onBlur,
 }: {
+  context: string
   member: EbMember
   touched: boolean
   onChange: (value: string) => void
@@ -44,7 +46,6 @@ export function EbDepartmentField({
   const { t } = useT()
   const id = useId()
   const { department, specialization } = readDepartment(member.department)
-  const context = member.role.trim() || member.fullName.trim() || member.id
   const previous = !department && member.department.trim()
   const needsChoice = department === 'Technology' && !specialization
 
@@ -68,7 +69,7 @@ export function EbDepartmentField({
               onChange={(event) => onChange(event.target.value)}
               onBlur={onBlur}
               aria-invalid={!department && (touched || !!previous)}
-              aria-describedby={previous ? `${id}-previous` : undefined}
+              aria-describedby={!department && (previous || touched) ? `${id}-error` : undefined}
               className="h-11 w-full min-w-0 cursor-pointer touch-manipulation appearance-none rounded-md border border-input bg-card pr-7 pl-3 text-sm text-foreground shadow-xs hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
             >
               <option value="" disabled hidden>
@@ -121,9 +122,9 @@ export function EbDepartmentField({
           </fieldset>
         )}
       </div>
-      {previous && (
-        <p id={`${id}-previous`} className="text-sm break-words text-destructive-text">
-          {t('replaceDepartment', { value: previous })}
+      {!department && (previous || touched) && (
+        <p id={`${id}-error`} className="text-sm break-words text-destructive-text">
+          {previous ? t('replaceDepartment', { value: previous }) : t('ebDepartmentRequired')}
         </p>
       )}
       {needsChoice && (

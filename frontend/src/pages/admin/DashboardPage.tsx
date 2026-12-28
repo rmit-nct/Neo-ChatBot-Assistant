@@ -136,7 +136,7 @@ export function DashboardPage() {
                 <p className="text-sm text-muted-foreground">{t('totalQuestions', { total })}</p>
               </div>
               <ColumnChart
-                ariaLabel={t('chartSummary')}
+                ariaLabel={t('questionsPerDay')}
                 summary={t('perDaySummary', {
                   days,
                   max: peak.count,
@@ -153,6 +153,34 @@ export function DashboardPage() {
               <p className="mt-3 text-xs text-muted-foreground">
                 {t('today')}: {formatDate(today, lang)}
               </p>
+              <details className="mt-2 border-t border-border">
+                <summary className="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-medium hover:underline">
+                  {t('dailyCounts')}
+                </summary>
+                <table className="w-full text-left text-sm tabular-nums">
+                  <caption className="sr-only">{t('questionsPerDay')}</caption>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th scope="col" className="py-2">
+                        {t('dayLabel')}
+                      </th>
+                      <th scope="col" className="text-right">
+                        {t('questions')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {perDay.map(({ date, count }) => (
+                      <tr key={date} className="border-t border-border">
+                        <th scope="row" className="py-2 font-normal">
+                          <time dateTime={date}>{formatDate(date, lang)}</time>
+                        </th>
+                        <td className="text-right">{count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
             </section>
 
             <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
