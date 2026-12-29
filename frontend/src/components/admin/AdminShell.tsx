@@ -122,7 +122,7 @@ export function AdminShell() {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={t('menu')}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-brand-steel/10 lg:hidden"
+            className="flex size-11 items-center justify-center rounded-lg hover:bg-foreground/5 hover:text-accent-foreground lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="size-5" aria-hidden="true" />
@@ -143,10 +143,10 @@ export function AdminShell() {
                 onClick={(e) => followLink(e, to)}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium',
+                    'relative flex min-h-11 items-center gap-3 rounded-md px-4 py-2 text-sm font-medium',
                     isActive
-                      ? 'bg-nct-navy font-semibold text-brand-white'
-                      : 'hover:bg-brand-steel/10',
+                      ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90'
+                      : 'hover:bg-foreground/5 hover:text-accent-foreground',
                   )
                 }
               >
@@ -159,7 +159,7 @@ export function AdminShell() {
                       />
                     )}
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 truncate">{label}</span>
+                    <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
                     {badge !== undefined && badge > 0 && (
                       <span className="flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-semibold text-destructive-foreground">
                         {badge}
@@ -180,7 +180,7 @@ export function AdminShell() {
                 onClick={() =>
                   draft.current ? setPending(() => handleSignOut) : void handleSignOut()
                 }
-                className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-brand-steel/10"
+                className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-foreground/5 hover:text-accent-foreground"
               >
                 <LogOut className="size-4" aria-hidden="true" />
                 <span>{t('signOut')}</span>

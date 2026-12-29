@@ -20,6 +20,9 @@ body:has([data-admin-ui]) {
     @media (prefers-reduced-motion: no-preference) {
       transition-property: background-color, border-color, color, box-shadow, scale, translate;
       transition-duration: 220ms;
+      &:is(nav a, [role="menuitem"]) {
+        transition-duration: 300ms;
+      }
       transition-timing-function: ease-out;
     }
 
@@ -53,7 +56,9 @@ body:has([data-admin-ui]) {
         [aria-disabled="true"],
         [data-disabled]
       ):hover:not(:active) {
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-light-blue) 60%, transparent);
+      &:not([data-variant], nav a, [aria-pressed="false"]) {
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-light-blue) 60%, transparent);
+      }
 
       &:is([data-variant="default"], [data-variant="outline"], [data-variant="secondary"]) {
         @media (prefers-reduced-motion: no-preference) {

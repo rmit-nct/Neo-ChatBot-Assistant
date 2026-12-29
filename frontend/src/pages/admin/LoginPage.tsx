@@ -169,7 +169,7 @@ export function LoginPage() {
 
               <Button
                 type="submit"
-                className="mt-2 h-11 w-full bg-brand-navy font-semibold text-brand-white hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90"
+                className="mt-2 h-11 w-full bg-brand-navy px-5 font-semibold text-white hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90"
                 disabled={submitting}
               >
                 {submitting ? t('loading') : t('signIn')}
@@ -201,23 +201,25 @@ export function LoginPage() {
             </div>
           </div>
 
-          {/* Action pills inside the card: bottom-left / bottom-right */}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-2 sm:mt-0">
-            <Link
-              to="/"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-navy px-4 py-2 text-xs font-semibold text-brand-white shadow-lg transition-colors hover:bg-brand-navy/90 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90 sm:absolute sm:bottom-6 sm:left-6"
+            <Button
+              asChild
+              className="h-11 bg-brand-navy px-5 font-semibold text-white hover:bg-brand-navy/90 has-[>svg]:px-4 dark:bg-white dark:text-brand-navy dark:hover:bg-white/90 sm:absolute sm:bottom-6 sm:left-6"
             >
-              <MessageSquare className="size-3.5" aria-hidden="true" />
-              {t('backToChatbot')}
-            </Link>
-            <a
-              href="https://github.com/rmit-nct"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-10 items-center rounded-lg border border-brand-navy/30 px-4 py-2 text-xs font-semibold text-brand-navy transition-colors hover:bg-brand-navy hover:text-brand-white dark:border-white/40 dark:text-white dark:hover:bg-white dark:hover:text-brand-navy sm:absolute sm:right-6 sm:bottom-6"
+              <Link to="/">
+                <MessageSquare aria-hidden="true" />
+                {t('backToChatbot')}
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 border-brand-navy/30 px-5 font-semibold text-brand-navy hover:bg-brand-navy hover:text-white dark:border-white/40 dark:text-white dark:hover:bg-white dark:hover:text-brand-navy sm:absolute sm:right-6 sm:bottom-6"
             >
-              {t('needHelp')}
-            </a>
+              <a href="https://github.com/rmit-nct" target="_blank" rel="noreferrer">
+                {t('needHelp')}
+              </a>
+            </Button>
           </div>
         </div>
       </div>
