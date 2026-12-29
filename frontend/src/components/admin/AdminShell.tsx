@@ -67,7 +67,10 @@ export function AdminShell() {
   }
 
   return (
-    <div className="min-h-svh lg:flex [--primary:var(--brand-dark-blue)] [--primary-foreground:var(--brand-white)] dark:[--primary:white] dark:[--primary-foreground:var(--brand-dark-blue)]">
+    <div
+      data-admin-ui=""
+      className="min-h-svh lg:flex [--primary:var(--brand-dark-blue)] [--primary-foreground:var(--brand-white)] dark:[--primary:white] dark:[--primary-foreground:var(--brand-dark-blue)]"
+    >
       <AdminBackdrop />
       <AlertDialog
         open={!!pending}

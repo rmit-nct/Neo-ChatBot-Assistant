@@ -1,6 +1,8 @@
 import { useTheme } from 'next-themes'
 import { SiteBackground } from '@/components/SiteBackground'
 
+import './AdminInteractions.css'
+
 export function AdminBackdrop() {
   const { resolvedTheme } = useTheme()
   return (

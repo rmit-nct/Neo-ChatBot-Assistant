@@ -52,7 +52,7 @@ export function RequireAuth() {
   if (!USE_MOCK && (membership.isError || !userId || membership.data !== userId)) {
     const status = membership.error instanceof ApiError ? membership.error.status : 0
     return (
-      <main className="mx-auto max-w-md space-y-4 px-5 py-16">
+      <main data-admin-ui="" className="mx-auto max-w-md space-y-4 px-5 py-16">
         <h1 className="text-xl font-semibold">{t('admin')}</h1>
         <p role="alert">
           {t(

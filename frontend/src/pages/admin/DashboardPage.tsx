@@ -106,14 +106,16 @@ export function DashboardPage() {
             </div>
             <Link
               to="/admin/documents"
-              className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+              data-admin-card=""
+              className="rounded-xl border border-border bg-card p-4"
             >
               <p className="text-xs font-medium text-muted-foreground">{t('kpiIndexedDocs')}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{indexedDocsCount}</p>
             </Link>
             <Link
               to="/admin/flags"
-              className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+              data-admin-card=""
+              className="rounded-xl border border-border bg-card p-4"
             >
               <p className="text-xs font-medium text-muted-foreground">{t('kpiOpenFlags')}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-destructive-text">

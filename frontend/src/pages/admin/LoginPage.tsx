@@ -52,7 +52,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-svh items-center justify-center p-4 sm:p-8">
+    <div
+      data-admin-ui=""
+      className="relative flex min-h-svh items-center justify-center p-4 sm:p-8"
+    >
       <AdminBackdrop />
       <div className="relative w-full max-w-4xl overflow-visible">
         <div className="relative rounded-3xl border border-border/50 bg-linear-to-br from-brand-steel/15 via-background/90 to-brand-amber/10 px-4 pt-6 pb-8 text-foreground shadow-2xl backdrop-blur-xl sm:px-12 sm:pt-10 sm:pb-24">
