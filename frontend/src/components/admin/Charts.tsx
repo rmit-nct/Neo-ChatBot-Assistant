@@ -42,7 +42,7 @@ export function ColumnChart({
         <div className="flex gap-2">
           <div
             aria-hidden="true"
-            className="flex h-40 w-7 shrink-0 flex-col justify-between text-right text-[10px] tabular-nums text-muted-foreground"
+            className="flex h-44 sm:h-56 w-7 shrink-0 flex-col justify-between text-right text-[11px] tabular-nums text-muted-foreground"
           >
             {ticks.map((tick) => (
               <span key={tick.key}>{tick.value}</span>
@@ -52,17 +52,17 @@ export function ColumnChart({
             <div className="relative" aria-hidden="true">
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
                 {ticks.map((tick) => (
-                  <div key={tick.key} className="border-t border-border/60" />
+                  <div key={tick.key} className="border-t border-dashed border-border" />
                 ))}
               </div>
-              <div className="relative flex h-40 items-end gap-1">
+              <div className="relative flex h-44 sm:h-56 items-end gap-1 sm:gap-2">
                 {data.map((d) => (
                   <div
                     key={d.key}
                     className="group relative flex h-full min-w-0 flex-1 items-end"
                     title={`${d.fullLabel ?? d.label}: ${d.value}`}
                   >
-                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-medium text-background opacity-0 shadow-sm transition-opacity group-hover:opacity-100 sm:block">
+                    <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-medium text-background opacity-0 shadow-sm transition-opacity group-hover:opacity-100 sm:block">
                       {d.label} · {d.value}
                     </div>
                     <div
@@ -85,7 +85,7 @@ export function ColumnChart({
                 return (
                   <span
                     key={d.key}
-                    className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-[10px] tabular-nums text-muted-foreground first:justify-start last:justify-end"
+                    className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-[11px] tabular-nums text-muted-foreground first:justify-start last:justify-end"
                   >
                     {showMobile && <span className="md:hidden">{d.label}</span>}
                     {showDesktop && <span className="hidden md:inline">{d.label}</span>}
@@ -114,7 +114,7 @@ export function RankedBars({
   const max = Math.max(...data.map((d) => d.value), 1)
   return (
     <figure className="space-y-2">
-      <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+      <fieldset className="m-0 min-w-0 space-y-0 border-0 p-0">
         <legend className="sr-only">{ariaLabel}</legend>
         {data.map((d) =>
           d.href ? (
@@ -126,9 +126,9 @@ export function RankedBars({
               <span className="w-24 shrink-0 truncate text-xs text-muted-foreground">
                 {d.label}
               </span>
-              <div className="h-6 flex-1 rounded bg-muted" aria-hidden="true">
+              <div className="h-2.5 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <div
-                  className="h-6 rounded bg-brand-steel"
+                  className="h-2.5 rounded-full bg-brand-steel"
                   style={{ width: `${Math.max((d.value / max) * 100, 2)}%` }}
                 />
               </div>
@@ -141,9 +141,9 @@ export function RankedBars({
               <span className="w-24 shrink-0 truncate text-xs text-muted-foreground">
                 {d.label}
               </span>
-              <div className="h-6 flex-1 rounded bg-muted" aria-hidden="true">
+              <div className="h-2.5 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <div
-                  className="h-6 rounded bg-brand-steel"
+                  className="h-2.5 rounded-full bg-brand-steel"
                   style={{ width: `${Math.max((d.value / max) * 100, 2)}%` }}
                 />
               </div>

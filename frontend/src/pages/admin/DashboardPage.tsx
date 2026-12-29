@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  Files,
+  Flag,
+  type LucideIcon,
+  MessagesSquare,
+} from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { ColumnChart, RankedBars } from '@/components/admin/Charts'
@@ -18,6 +25,57 @@ const RANGE_LABEL = {
   '14': 'range14',
   '30': 'range30',
 } as const
+
+const panel = 'min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5'
+const viewAll =
+  'inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium hover:underline underline-offset-4'
+
+function Metric({
+  title,
+  value,
+  detail,
+  icon: Icon,
+  to,
+  alert,
+}: {
+  title: string
+  value: number | string
+  detail: string
+  icon: LucideIcon
+  to?: string
+  alert?: boolean
+}) {
+  const content = (
+    <>
+      <div className="flex min-h-10 items-start justify-between gap-1 max-sm:flex-col-reverse max-sm:items-start">
+        <p className="text-sm font-medium text-muted-foreground max-sm:min-h-10">{title}</p>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background sm:size-10">
+          <Icon
+            aria-hidden="true"
+            className={alert ? 'size-5 text-destructive-text' : 'size-5 text-brand-steel'}
+          />
+        </span>
+      </div>
+      <p
+        className={
+          typeof value === 'number'
+            ? 'text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl'
+            : 'text-sm text-muted-foreground'
+        }
+      >
+        {value}
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground sm:text-sm">{detail}</p>
+    </>
+  )
+  return to ? (
+    <Link data-admin-card="" className={panel} to={to}>
+      {content}
+    </Link>
+  ) : (
+    <div className={panel}>{content}</div>
+  )
+}
 
 export function DashboardPage() {
   const { t, lang } = useT()
@@ -53,18 +111,20 @@ export function DashboardPage() {
     date: '',
     count: 0,
   })
-  const indexedDocsCount = docsQuery.isSuccess
-    ? docsQuery.data.filter((d) => d.status === 'indexed').length
-    : t(docsQuery.isError ? 'noDataAvailable' : 'loading')
-  const openFlagsCount = flagsQuery.isSuccess
-    ? flagsQuery.data.filter((f) => f.status === 'open').length
-    : t(flagsQuery.isError ? 'noDataAvailable' : 'loading')
-
+  const docs = docsQuery.data ?? []
+  const indexed = docs.filter((d) => d.status === 'indexed').length
+  const flags = flagsQuery.data ?? []
+  const open = flags.filter((f) => f.status === 'open').length
+  const average = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(
+    total / Math.max(perDay.length, 1),
+  )
+  const peakDate = peak.date ? formatDate(peak.date, lang) : '—'
+  const statuses = ['indexed', 'indexing', 'notIndexed'] as const
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader title={t('dashboard')} subtitle={t('dashboardSubtitle')}>
         <SegmentedControl<Range>
-          label={t('dashboard')}
+          label={t('reportingPeriod')}
           value={range}
           onChange={setRange}
           options={(['7', '14', '30'] as const).map((r) => ({
@@ -75,7 +135,7 @@ export function DashboardPage() {
       </AdminPageHeader>
 
       {statsQuery.isLoading ? (
-        <div className="space-y-6" aria-busy="true">
+        <div className="space-y-5" aria-busy="true">
           <div className="rounded-xl border border-border bg-card">
             <LoadingRows cols={6} />
           </div>
@@ -90,52 +150,66 @@ export function DashboardPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                {t('questions')} ({t(RANGE_LABEL[range])})
-              </p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{total}</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-xs font-medium text-muted-foreground">{t('kpiPeakDay')}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{peak.count}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {peak.date ? formatDate(peak.date, lang) : '—'}
-              </p>
-            </div>
-            <Link
-              to="/admin/documents"
-              data-admin-card=""
-              className="rounded-xl border border-border bg-card p-4"
-            >
-              <p className="text-xs font-medium text-muted-foreground">{t('kpiIndexedDocs')}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{indexedDocsCount}</p>
-            </Link>
-            <Link
-              to="/admin/flags"
-              data-admin-card=""
-              className="rounded-xl border border-border bg-card p-4"
-            >
-              <p className="text-xs font-medium text-muted-foreground">{t('kpiOpenFlags')}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-destructive-text">
-                {openFlagsCount}
-              </p>
-            </Link>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 min-[1152px]:grid-cols-4">
+            <Metric
+              title={`${t('questions')} (${t(RANGE_LABEL[range])})`}
+              value={total}
+              detail={t('dailyAverage', { count: average })}
+              icon={MessagesSquare}
+            />
+            <Metric
+              title={t('kpiPeakDay')}
+              value={peak.count}
+              detail={peakDate}
+              icon={CalendarDays}
+            />
+            <Metric
+              title={t('kpiIndexedDocs')}
+              value={
+                docsQuery.isSuccess ? indexed : t(docsQuery.isError ? 'noDataAvailable' : 'loading')
+              }
+              detail={docsQuery.isSuccess ? t('docsTotal', { count: docs.length }) : ''}
+              icon={Files}
+              to="/admin/documents?status=indexed"
+            />
+            <Metric
+              title={t('kpiOpenFlags')}
+              value={
+                flagsQuery.isSuccess ? open : t(flagsQuery.isError ? 'noDataAvailable' : 'loading')
+              }
+              detail={
+                flagsQuery.isSuccess ? t('resolvedTotal', { count: flags.length - open }) : ''
+              }
+              icon={Flag}
+              alert
+              to="/admin/flags?status=open"
+            />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-border bg-card p-4 sm:p-6 lg:col-span-2">
-              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold">{t('questionsPerDay')}</h2>
-                <p className="text-sm text-muted-foreground">{t('totalQuestions', { total })}</p>
+          <div className="grid grid-cols-1 gap-5 min-[1152px]:grid-cols-3">
+            <section className={`${panel} min-[1152px]:col-span-2`}>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold">{t('questionsPerDay')}</h2>
+                  <p className="text-sm text-muted-foreground">{t('totalQuestions', { total })}</p>
+                </div>
+                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-brand-steel" />
+                    {t('questions')}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-brand-amber" />
+                    {t('today')}
+                  </span>
+                </div>
               </div>
               <ColumnChart
                 ariaLabel={t('questionsPerDay')}
                 summary={t('perDaySummary', {
                   days,
                   max: peak.count,
-                  peakDate: peak.date ? formatDate(peak.date, lang) : '—',
+                  peakDate,
                 })}
                 data={perDay.map((d) => ({
                   key: d.date,
@@ -178,8 +252,64 @@ export function DashboardPage() {
               </details>
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <h2 className="mb-4 text-base font-semibold">{t('mostAskedTopics')}</h2>
+            <section className={`${panel} [section:has(details[open])+&]:self-start`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
+                <h2 className="text-lg font-semibold">{t('indexingOverview')}</h2>
+                <Link className={viewAll} to="/admin/documents">
+                  {t('dashboardViewAll')}
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              </div>
+              {docsQuery.isError ? (
+                <ErrorState onRetry={() => docsQuery.refetch()} />
+              ) : docsQuery.isLoading ? (
+                <LoadingRows cols={2} />
+              ) : (
+                <>
+                  <div className="rounded-lg bg-nct-navy p-5 text-brand-white">
+                    <p className="text-sm">{t('indexedShare')}</p>
+                    <p className="mt-1 text-3xl font-semibold tabular-nums">
+                      {docs.length
+                        ? new Intl.NumberFormat(lang, {
+                            style: 'percent',
+                            maximumFractionDigits: 1,
+                          }).format(indexed / docs.length)
+                        : '—'}
+                    </p>
+                    <div
+                      aria-hidden="true"
+                      className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-white/20"
+                    >
+                      <div
+                        className="h-full rounded-full bg-brand-amber"
+                        style={{ width: `${docs.length ? (indexed / docs.length) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <ul className="mt-3 divide-y divide-border">
+                    {statuses.map((status) => (
+                      <li key={status}>
+                        <Link
+                          className="flex min-h-14 items-center gap-3 rounded-md px-2 text-sm hover:bg-accent"
+                          to={`/admin/documents?status=${status}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`size-2.5 rounded-full ${status === 'indexed' ? 'bg-brand-steel' : status === 'indexing' ? 'bg-brand-amber' : 'bg-muted-foreground'}`}
+                          />
+                          {t(status)}{' '}
+                          <span className="ml-auto text-base font-semibold tabular-nums">
+                            {docs.filter((d) => d.status === status).length}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+            <section className={panel}>
+              <h2 className="mb-3 text-lg font-semibold">{t('mostAskedTopics')}</h2>
               <RankedBars
                 ariaLabel={t('chartSummary')}
                 summary={t('topicsSummary', {
@@ -196,40 +326,64 @@ export function DashboardPage() {
               />
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <h2 className="mb-4 text-base font-semibold">{t('mostFlagged')}</h2>
+            <section className={`${panel} min-[1152px]:col-span-2`}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">{t('mostFlagged')}</h2>
+                <Link to="/admin/flags" className={viewAll}>
+                  {t('dashboardViewAll')}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
               {statsQuery.data.topFlagged.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('noFlagsTop3')}</p>
               ) : (
-                <ol className="space-y-2">
-                  {statsQuery.data.topFlagged.map((flag, i) => (
-                    <li key={flag.flagId}>
-                      <Link
-                        to={`/admin/flags?flag=${flag.flagId}`}
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-muted p-3 text-sm underline-offset-4 hover:underline"
-                      >
-                        <span className="min-w-0">
-                          <span className="mr-2 font-semibold text-muted-foreground">{i + 1}.</span>
-                          <span className="font-medium wrap-anywhere">{flag.question}</span>
-                          <span className="block truncate text-muted-foreground">
+                <table aria-label={t('mostFlagged')} className="w-full text-left text-sm">
+                  <thead className="text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-3 font-medium">
+                        {t('question')}
+                      </th>
+                      <th scope="col" className="hidden px-3 font-medium sm:table-cell">
+                        {t('dashboardSource')}
+                      </th>
+                      <th scope="col" className="hidden px-3 font-medium sm:table-cell">
+                        {t('status')}
+                      </th>
+                      <th scope="col" className="pl-2 text-right font-medium">
+                        {t('flagCount')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {statsQuery.data.topFlagged.map((flag) => {
+                      const status = flags.find((f) => f.id === flag.flagId)?.status
+                      return (
+                        <tr key={flag.flagId} className="border-t border-border hover:bg-accent/50">
+                          <td className="py-3 wrap-anywhere">
+                            <Link
+                              to={`/admin/flags?flag=${encodeURIComponent(flag.flagId)}`}
+                              className="flex min-h-11 items-center rounded-md font-medium underline-offset-4 hover:underline"
+                            >
+                              {flag.question}
+                            </Link>
+                            <span className="text-xs text-muted-foreground sm:hidden">
+                              {flag.documentTitle}
+                              {status && ` · ${t(status)}`}
+                            </span>
+                          </td>
+                          <td className="hidden w-1/3 px-3 wrap-anywhere text-muted-foreground sm:table-cell">
                             {flag.documentTitle}
-                          </span>
-                        </span>
-                        <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive-text">
-                          {t('flagCountLabel', { count: flag.flagCount })}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
+                          </td>
+                          <td className="hidden px-3 sm:table-cell">{status ? t(status) : '—'}</td>
+                          <td className="pl-2 text-right font-semibold tabular-nums">
+                            {flag.flagCount}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               )}
-              <Link
-                to="/admin/flags"
-                className="mt-4 inline-flex h-11 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
-              >
-                {t('flags')}
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
             </section>
           </div>
         </>

@@ -60,6 +60,19 @@ describe('dashboard', () => {
     expect(screen.getByRole('heading', { name: 'Rate limit per IP' })).toBeInTheDocument()
   })
 
+  it('links the document breakdown and flagged answer table to the matching admin views', async () => {
+    renderWithProviders(<DashboardPage />, { route: '/admin/dashboard' })
+    expect(await screen.findByText('83.3%')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Indexing 1' })).toHaveAttribute(
+      'href',
+      '/admin/documents?status=indexing',
+    )
+    expect(screen.getByRole('table', { name: 'Most flagged answers' })).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Who is the current president of NCT?' }),
+    ).toHaveAttribute('href', '/admin/flags?flag=f1')
+  })
+
   it('reloads stats when the range changes', async () => {
     const user = userEvent.setup()
     const statsSpy = vi.spyOn(api, 'getStats')
