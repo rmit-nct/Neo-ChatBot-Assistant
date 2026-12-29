@@ -7,7 +7,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
-import { DateCell, FlagStatusChip } from '@/components/admin/StatusChips'
+import { DateCell, FlagStatusText } from '@/components/admin/StatusChips'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -285,7 +285,7 @@ export function FlagsPage() {
                             {flag.documentTitle}
                           </TableCell>
                           <TableCell>
-                            <FlagStatusChip status={flag.status} />
+                            <FlagStatusText status={flag.status} />
                           </TableCell>
                           <TableCell className={styles.date}>
                             <DateCell iso={flag.flaggedAt} />
@@ -327,7 +327,7 @@ export function FlagsPage() {
                   <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive-text">
                     {t('flagCountLabel', { count: selected.flagCount })}
                   </span>
-                  <FlagStatusChip status={selected.status} />
+                  <FlagStatusText status={selected.status} />
                   <Button
                     type="button"
                     variant="ghost"

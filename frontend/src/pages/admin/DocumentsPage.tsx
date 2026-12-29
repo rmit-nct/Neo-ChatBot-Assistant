@@ -17,7 +17,7 @@ import { categoryLabelKeys } from '@/components/admin/categories'
 import { DocumentDialog } from '@/components/admin/DocumentDialog'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
-import { DateCell, DocStatusChip } from '@/components/admin/StatusChips'
+import { DateCell } from '@/components/admin/StatusChips'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -499,8 +499,8 @@ export function DocumentsPage() {
                   <TableCell className={styles.updated}>
                     <DateCell iso={doc.updatedAt} />
                   </TableCell>
-                  <TableCell className={styles.status}>
-                    <DocStatusChip status={doc.status} />
+                  <TableCell className={cn(styles.status, 'text-black dark:text-white')}>
+                    {t(doc.status)}
                   </TableCell>
                   <TableCell className={styles.actions}>
                     <div className="flex justify-end gap-1">

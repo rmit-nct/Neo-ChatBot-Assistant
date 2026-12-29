@@ -114,6 +114,8 @@ export const en = {
   chooseDepartment: 'Choose a department…',
   replaceDepartment: 'Choose a department to replace “{{value}}”.',
   specialization: 'Specialization',
+  bothTeams: 'Software & Hardware',
+  executiveBoard: 'Executive Board',
   chooseSpecialization: 'Choose Software or Hardware.',
   software: 'Software',
   hardware: 'Hardware',

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,9 +20,15 @@ async function renderLoaded() {
   return view
 }
 
-const department = (role: string) => screen.getByRole('combobox', { name: `Department ${role}` })
-const specialization = (role: string) =>
-  within(screen.getByRole('group', { name: `Specialization ${role}` }))
+const department = (role: string) => screen.getByRole('button', { name: `Department ${role}` })
+async function choose(user: ReturnType<typeof userEvent.setup>, role: string, name: string) {
+  await user.click(department(role))
+  if (name === 'Software' || name === 'Hardware') {
+    await user.click(screen.getByRole('menuitem', { name: 'Technology' }))
+  }
+  // jsdom has no layout for Radix's pointer path between the two menus.
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
+}
 
 describe('current EB form', () => {
   beforeEach(() => {
@@ -34,12 +40,12 @@ describe('current EB form', () => {
     const user = userEvent.setup()
     await renderLoaded()
     await user.click(screen.getByRole('button', { name: 'Add member' }))
-    const name = screen.getByRole('textbox', { name: 'Full name Member 6' })
+    const name = screen.getByRole('textbox', { name: 'Full name Member 9' })
     expect(name).toHaveFocus()
     await user.tab()
     expect(name).toHaveAccessibleDescription('Enter a full name.')
-    expect(screen.getByRole('textbox', { name: 'Role Member 6' })).toHaveFocus()
-    expect(department('Member 6')).toHaveAccessibleDescription('Choose a department.')
+    expect(screen.getByRole('textbox', { name: 'Role Member 9' })).toHaveFocus()
+    expect(department('Member 9')).toHaveAccessibleDescription('Choose a department.')
   })
 
   it('locks the roster until a changed term finishes saving', async () => {
@@ -66,114 +72,153 @@ describe('current EB form', () => {
     expect(screen.getByLabelText('Term')).toHaveValue('2027-2028')
   })
 
-  it('offers only the three club departments and preselects the mock roster', async () => {
+  it('lists the four departments separately from the Executive Board and loads the sample roster', async () => {
+    const user = userEvent.setup()
     await renderLoaded()
-    expect(screen.getByRole('textbox', { name: 'Full name President' })).toHaveValue('Tin Lam')
-    expect(screen.getByRole('textbox', { name: 'Role President' })).toBeEnabled()
-    const options = within(department('President')).getAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual([
+    await user.click(department('President'))
+    const menu = within(screen.getByRole('menu'))
+    expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Financial',
       'Technology',
-      'Human',
-      'Marketing Communications',
+      'Human Resources',
+      'Marketing',
+      'Executive Board',
     ])
-    expect(department('President')).toHaveValue('Human')
-    expect(department('Secretary')).toHaveValue('Marketing Communications')
-    expect(department('Vice President')).toHaveValue('Technology')
-    expect(specialization('Vice President').getByRole('radio', { name: 'Software' })).toBeChecked()
-    expect(specialization('Head of Tech').getByRole('radio', { name: 'Hardware' })).toBeChecked()
-    expect(screen.getAllByRole('radio')).toHaveLength(4)
+    expect(menu.getByRole('separator')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    const roster = [
+      ['Lam Vi Tin', 'President', 'Executive Board'],
+      ['Huynh Tran Mai Kim', 'Liaison Vice President - Head of Human Resources', 'Human Resources'],
+      [
+        'Dao Tien Dung',
+        'Technical Vice President - Head of Technology',
+        'Technology (Software & Hardware)',
+      ],
+      ['Truong Tan Quang', 'Chief Financial Officer', 'Financial'],
+      ['Cao Phuong Linh', 'Head of Marcom', 'Marketing'],
+      ['Tran Duy Khanh', 'Learning and Development Manager', 'Human Resources'],
+      ['Huynh Tan Phuc', 'Technology Manager', 'Technology (Software)'],
+      ['Pham Minh Dat', 'Technology Manager', 'Technology (Software)'],
+    ]
+    const memberRows = screen.getAllByRole('row').slice(1)
+    expect(memberRows).toHaveLength(roster.length)
+    roster.forEach(([name, role, assignment], index) => {
+      const row = within(memberRows[index])
+      expect(row.getByRole('textbox', { name: /^Full name/ })).toHaveValue(name)
+      expect(row.getByRole('textbox', { name: /^Role/ })).toHaveValue(role)
+      expect(row.getByRole('button', { name: /^Department/ })).toHaveTextContent(assignment)
+    })
+    expect(department('Technology Manager – Pham Minh Dat')).toHaveTextContent(
+      'Technology (Software)',
+    )
   })
 
-  it.each(['Marcom', 'MarCom'])(
-    'expands %s without marking the roster as edited',
-    async (alias) => {
-      const user = userEvent.setup()
-      const term = await mockApi.getEbTerm()
-      term.members[2].department = alias
-      await mockApi.saveEbTerm(term)
-      await renderLoaded()
-      expect(department('Secretary')).toHaveDisplayValue('Marketing Communications')
-      const save = screen.getByRole('button', { name: 'Save and re-index' })
-      expect(save).toBeDisabled()
-      await user.selectOptions(department('President'), 'Marketing Communications')
-      await user.click(save)
-      await screen.findByText('Nothing changed yet.')
-      expect((await mockApi.getEbTerm()).members[2].department).toBe('Marketing Communications')
-    },
-  )
+  it.each([
+    ['Marcom', 'Marketing'],
+    ['MarCom', 'Marketing'],
+    ['Marketing Communications', 'Marketing'],
+    ['Human', 'Human Resources'],
+  ])('normalizes %s without marking the roster as edited', async (alias, expected) => {
+    const user = userEvent.setup()
+    const term = await mockApi.getEbTerm()
+    term.members[4].department = alias
+    await mockApi.saveEbTerm(term)
+    await renderLoaded()
+    expect(department('Head of Marcom')).toHaveTextContent(expected)
+    const save = screen.getByRole('button', { name: 'Save and re-index' })
+    expect(save).toBeDisabled()
+    await choose(user, 'President', 'Marketing')
+    await user.click(save)
+    await screen.findByText('Nothing changed yet.')
+    expect((await mockApi.getEbTerm()).members[4].department).toBe(expected)
+  })
 
-  it('requires a Technology choice, clears it on department change and discards both edits', async () => {
+  it('previews Technology on hover and changes the department only after selection', async () => {
     const user = userEvent.setup()
     await renderLoaded()
     const save = screen.getByRole('button', { name: 'Save and re-index' })
     const select = department('President')
-    await user.selectOptions(select, 'Technology')
+    await user.click(select)
+    expect(screen.queryByRole('menuitem', { name: 'Software' })).not.toBeInTheDocument()
+    await user.hover(screen.getByRole('menuitem', { name: 'Technology' }))
+    expect(await screen.findByRole('menuitem', { name: 'Software' })).toBeVisible()
+    expect(select).toHaveTextContent('Executive Board')
     expect(save).toBeDisabled()
-    const group = specialization('President')
-    expect(group.getByRole('radio', { name: 'Software' })).not.toBeChecked()
-    await user.tab()
-    expect(group.getByRole('radio', { name: 'Software' })).toHaveFocus()
-    await user.keyboard('{ArrowRight}')
-    expect(group.getByRole('radio', { name: 'Hardware' })).toBeChecked()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hardware' }))
+    expect(department('President')).toHaveTextContent('Technology (Hardware)')
     expect(save).toBeEnabled()
-    await user.selectOptions(select, 'Marketing Communications')
-    expect(
-      screen.queryByRole('group', { name: 'Specialization President' }),
-    ).not.toBeInTheDocument()
-    expect(save).toBeEnabled()
-    await user.selectOptions(select, 'Technology')
-    expect(specialization('President').getByRole('radio', { name: 'Hardware' })).not.toBeChecked()
-    expect(save).toBeDisabled()
+    await choose(user, 'President', 'Marketing')
+    expect(select).toHaveTextContent(/^Marketing$/)
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
-    expect(select).toHaveValue('Human')
+    expect(select).toHaveTextContent('Executive Board')
     expect(save).toBeDisabled()
+  })
+
+  it('opens the Technology submenu by keyboard and allows cancelling it', async () => {
+    const user = userEvent.setup()
+    await renderLoaded()
+    const select = department('President')
+    select.focus()
+    await user.keyboard('{ArrowDown}{Home}{ArrowDown}{ArrowRight}')
+    expect(await screen.findByRole('menuitem', { name: 'Software' })).toHaveFocus()
+    await user.keyboard('{ArrowLeft}{Escape}')
+    expect(select).toHaveTextContent('Executive Board')
+    expect(screen.getByRole('button', { name: 'Save and re-index' })).toBeDisabled()
   })
 
   it('round-trips independent Technology choices and a department change through the existing field', async () => {
     const user = userEvent.setup()
     const view = await renderLoaded()
-    await user.selectOptions(department('President'), 'Technology')
-    await user.click(specialization('President').getByRole('radio', { name: 'Software' }))
-    await user.click(specialization('Vice President').getByRole('radio', { name: 'Hardware' }))
-    await user.selectOptions(department('Head of Tech'), 'Human')
+    await choose(user, 'President', 'Software')
+    await choose(user, 'Liaison Vice President - Head of Human Resources', 'Hardware')
+    await choose(user, 'Technical Vice President - Head of Technology', 'Human Resources')
     await user.click(screen.getByRole('button', { name: 'Save and re-index' }))
     await screen.findByText('Nothing changed yet.')
     const saved = await mockApi.getEbTerm()
     expect(saved.members.map((m) => m.department)).toEqual([
       'Technology (Software)',
       'Technology (Hardware)',
-      'Marketing Communications',
-      'Human',
-      'Human',
+      'Human Resources',
+      'Financial',
+      'Marketing',
+      'Human Resources',
+      'Technology (Software)',
+      'Technology (Software)',
     ])
     view.unmount()
     await renderLoaded()
-    expect(specialization('President').getByRole('radio', { name: 'Software' })).toBeChecked()
-    expect(specialization('Vice President').getByRole('radio', { name: 'Hardware' })).toBeChecked()
-    expect(department('Head of Tech')).toHaveValue('Human')
-    expect(screen.getAllByRole('radio')).toHaveLength(4)
+    expect(department('President')).toHaveTextContent('Technology (Software)')
+    expect(department('Liaison Vice President - Head of Human Resources')).toHaveTextContent(
+      'Technology (Hardware)',
+    )
+    expect(department('Technical Vice President - Head of Technology')).toHaveTextContent(
+      'Human Resources',
+    )
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
   it('asks for corrections to legacy data without guessing a department or specialization', async () => {
     const user = userEvent.setup()
     const term = await mockApi.getEbTerm()
-    term.members[0].department = 'Executive Board'
+    term.members[0].department = 'Unknown team'
     term.members[1].department = 'Technology'
     await mockApi.saveEbTerm(term)
     await renderLoaded()
-    expect(department('President')).toHaveValue('')
-    expect(department('President')).toHaveAccessibleDescription(/Executive Board/)
-    expect(department('Vice President')).toHaveValue('Technology')
+    expect(department('President')).toHaveTextContent('Choose a department')
+    expect(department('President')).toHaveAccessibleDescription(/Unknown team/)
+    expect(department('Liaison Vice President - Head of Human Resources')).toHaveTextContent(
+      'Technology',
+    )
     const save = screen.getByRole('button', { name: 'Save and re-index' })
-    await user.selectOptions(department('President'), 'Human')
+    await choose(user, 'President', 'Human Resources')
     expect(save).toBeDisabled()
-    await user.click(specialization('Vice President').getByRole('radio', { name: 'Software' }))
+    await choose(user, 'Liaison Vice President - Head of Human Resources', 'Software')
     expect(save).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Discard changes' }))
-    expect(department('President')).toHaveAccessibleDescription(/Executive Board/)
+    expect(department('President')).toHaveAccessibleDescription(/Unknown team/)
     expect(
-      specialization('Vice President').getByRole('radio', { name: 'Software' }),
-    ).not.toBeChecked()
+      department('Liaison Vice President - Head of Human Resources'),
+    ).toHaveAccessibleDescription(/Choose Software or Hardware/)
   })
 
   it('keeps a new member unassigned until selected and preserves choices across languages', async () => {
@@ -184,16 +229,17 @@ describe('current EB form', () => {
     const member = within(rows[rows.length - 1])
     await user.type(member.getByRole('textbox', { name: /^Full name/ }), 'An')
     await user.type(member.getByRole('textbox', { name: /^Role/ }), 'Lead')
-    expect(department('Lead')).toHaveValue('')
+    expect(department('Lead')).toHaveTextContent('Choose a department')
     expect(screen.getByRole('button', { name: 'Save and re-index' })).toBeDisabled()
-    await user.selectOptions(department('Lead'), 'Technology')
-    await user.click(specialization('Lead').getByRole('radio', { name: 'Hardware' }))
+    await choose(user, 'Lead', 'Hardware')
     await user.click(screen.getByRole('button', { name: 'VI' }))
-    expect(member.getByRole('combobox', { name: 'Ban Lead' })).toHaveValue('Technology')
-    expect(member.getByRole('radio', { name: 'Phần cứng' })).toBeChecked()
-    await user.click(member.getByRole('radio', { name: 'Phần mềm' }))
+    const trigger = member.getByRole('button', { name: 'Ban Lead' })
+    expect(trigger).toHaveTextContent('Technology (Phần cứng)')
+    await user.click(trigger)
+    await user.click(screen.getByRole('menuitem', { name: 'Technology' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Phần mềm' }))
     await user.click(screen.getByRole('button', { name: 'EN' }))
-    expect(specialization('Lead').getByRole('radio', { name: 'Software' })).toBeChecked()
+    expect(department('Lead')).toHaveTextContent('Technology (Software)')
     expect(screen.getByRole('button', { name: 'Save and re-index' })).toBeEnabled()
   })
 

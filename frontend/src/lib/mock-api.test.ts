@@ -13,7 +13,7 @@ describe('mock api contract', () => {
     expect(docs.filter((d) => d.status === 'indexing')).toHaveLength(1)
 
     const eb = await mockApi.getEbTerm()
-    expect(eb.members).toHaveLength(5)
+    expect(eb.members).toHaveLength(8)
 
     const flags = await mockApi.listFlags()
     expect(flags).toHaveLength(5)

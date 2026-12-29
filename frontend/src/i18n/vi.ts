@@ -114,6 +114,8 @@ export const vi: Dict = {
   chooseDepartment: 'Chọn ban…',
   replaceDepartment: 'Chọn ban để thay thế “{{value}}”.',
   specialization: 'Chuyên môn',
+  bothTeams: 'Phần mềm và Phần cứng',
+  executiveBoard: 'Ban Chấp hành',
   chooseSpecialization: 'Chọn Phần mềm hoặc Phần cứng.',
   software: 'Phần mềm',
   hardware: 'Phần cứng',

@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n'
 import type { EbMember, EbTerm } from '@/lib/types'
 import { EbDepartmentField, isEbDepartmentValid, normalizeDepartment } from './EbDepartmentField'
@@ -193,7 +194,14 @@ export function EbForm({
               </TableHeader>
               <TableBody className="block divide-y divide-border md:table-row-group md:divide-y-0">
                 {term.members.map((member, index) => {
-                  const context = member.role.trim() || t('ebMemberNumber', { number: index + 1 })
+                  const role = member.role.trim()
+                  const duplicate = term.members.some(
+                    (other) => other.id !== member.id && other.role.trim() === role,
+                  )
+                  const context =
+                    role && duplicate
+                      ? `${role} – ${member.fullName.trim() || index + 1}`
+                      : role || t('ebMemberNumber', { number: index + 1 })
                   const missingName = touched && !member.fullName.trim()
                   const missingRole = touched && !member.role.trim()
                   return (
@@ -235,13 +243,14 @@ export function EbForm({
                         <span className="mb-1 block text-xs font-medium text-muted-foreground md:hidden">
                           {t('role')}
                         </span>
-                        <Input
+                        <Textarea
+                          rows={1}
                           name={`member-${member.id}-role`}
                           autoComplete="off"
                           value={member.role}
                           onChange={(e) => updateMember(member.id, { role: e.target.value })}
                           onBlur={() => setTouched(true)}
-                          className="h-11 min-w-32"
+                          className="block min-h-11 min-w-32 field-sizing-content resize-y py-2.5 whitespace-pre-wrap"
                           aria-label={`${t('role')} ${context}`}
                           aria-required="true"
                           aria-describedby={missingRole ? `eb-${member.id}-role-error` : undefined}
