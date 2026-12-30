@@ -9,6 +9,20 @@ import { verifyAdmin } from '@/lib/admin-api'
 import { USE_MOCK } from '@/lib/supabase'
 import { ApiError } from '@/lib/types'
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 1 },
+  },
+})
+
+export default function AdminAuthRoute() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RequireAuth />
+    </QueryClientProvider>
+  )
+}
+
 export function RequireAuth() {
   const { session, loading } = useSession()
   const location = useLocation()

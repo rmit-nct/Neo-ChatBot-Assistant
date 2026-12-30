@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload } from 'lucide-react'
 import type { FormEvent } from 'react'
-import { useState } from 'react'
-import { useBeforeUnload } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { FileDropZone } from '@/components/admin/FileDropZone'
@@ -33,9 +33,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useT } from '@/i18n'
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import type { DocCategory, Document } from '@/lib/types'
 import { ApiError, CATEGORIES } from '@/lib/types'
+import { useAdminDrafts } from './admin-drafts'
 
 /**
  * Create a document (title + category + file) or edit one (title, category,
@@ -55,10 +56,16 @@ export function DocumentDialog({
 }) {
   const { t } = useT()
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState(initial?.title ?? '')
-  const [category, setCategory] = useState<DocCategory>(initial?.category ?? 'about')
+  const { key: entry } = useLocation()
+  const drafts = useAdminDrafts()?.documents
+  const id = initial?.id ?? null
+  const [resume] = useState(() => drafts?.get(id))
+  const [title, setTitle] = useState(resume?.title ?? initial?.title ?? '')
+  const [category, setCategory] = useState<DocCategory>(
+    resume?.category ?? initial?.category ?? 'about',
+  )
   const [invalidFile, setInvalidFile] = useState(false)
-  const [file, setFile] = useState<File | null>(null)
+  const [file, setFile] = useState<File | null>(resume?.file ?? null)
   const [progress, setProgress] = useState<number | null>(null)
   const [touched, setTouched] = useState(false)
 
@@ -66,6 +73,10 @@ export function DocumentDialog({
   const [submitted, setSubmitted] = useState(false)
   const dirty =
     title !== (initial?.title ?? '') || category !== (initial?.category ?? 'about') || !!file
+  function finish() {
+    drafts?.delete(id)
+    onOpenChange(false)
+  }
   const mutation = useMutation({
     mutationFn: () => {
       if (initial) {
@@ -85,7 +96,7 @@ export function DocumentDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['documents'] })
       toast.success(t(initial ? 'documentSaved' : 'documentAdded'))
-      onOpenChange(false)
+      finish()
     },
     onError: () => {
       setProgress(null)
@@ -106,16 +117,15 @@ export function DocumentDialog({
     422: 'invalidDocument',
     502: stored ? 'storedFailed' : initial && file ? 'indexFailed' : 'uploadFailed',
   }
-  useBeforeUnload((event) => {
-    if (dirty && !stored) {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-  })
+  useEffect(() => {
+    if (!dirty || stored) drafts?.delete(id)
+    else drafts?.set(id, { entry, doc: initial ?? null, title, category, file })
+  }, [drafts, id, entry, initial, title, category, file, dirty, stored])
+
   function close() {
     if (mutation.isPending) return
     if (dirty && !stored) setConfirm(true)
-    else onOpenChange(false)
+    else finish()
   }
 
   const titleInvalid = touched && (!title.trim() || title.length > 200)
@@ -150,9 +160,7 @@ export function DocumentDialog({
           <AlertDialogDescription>{t('loseDocument')}</AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('keepEditing')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => onOpenChange(false)}>
-              {t('discardChanges')}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={finish}>{t('discardChanges')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -217,7 +225,10 @@ export function DocumentDialog({
               <Label htmlFor="doc-file">{initial ? t('replaceFile') : t('sourceFile')}</Label>
               <FileDropZone
                 inputId="doc-file"
-                onInvalidChange={setInvalidFile}
+                onInvalidChange={(invalid) => {
+                  setInvalidFile(invalid)
+                  if (invalid) setFile(null)
+                }}
                 fileName={file?.name ?? initial?.sourceFile ?? null}
                 fileSize={file?.size}
                 canClear={Boolean(file)}

@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase', () => ({
 }))
 
 import { RateLimitCard } from '@/components/admin/RateLimitCard'
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import { resetMockData, setMockLatency } from '@/lib/mock-api'
 import { renderWithProviders } from '@/test/utils'
 
@@ -28,6 +28,8 @@ describe('RateLimitCard', () => {
 
     expect(questions).toHaveValue(20)
     expect(minutes).toHaveValue(10)
+    expect(questions).toHaveClass('border-muted-foreground')
+    expect(minutes).toHaveClass('border-muted-foreground')
     expect(save).toBeDisabled()
   })
 

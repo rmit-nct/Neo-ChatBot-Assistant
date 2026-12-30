@@ -1,21 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '@/i18n'
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import type { RateLimit } from '@/lib/types'
+import { useAdminDrafts } from './admin-drafts'
 import { ErrorState } from './States'
 
 function RateLimitForm({ initial }: { initial: RateLimit }) {
   const { t } = useT()
   const queryClient = useQueryClient()
   // Untouched fields follow the server. Keep typed values across background refetches.
-  const [draft, setDraft] = useState<Partial<Record<keyof RateLimit, string>>>({})
+  const drafts = useAdminDrafts()
+  const [draft, setDraft] = useState<Partial<Record<keyof RateLimit, string>>>(
+    () => drafts?.limit ?? {},
+  )
   const questions = draft.questions ?? String(initial.questions)
   const perMinutes = draft.perMinutes ?? String(initial.perMinutes)
 
@@ -29,6 +33,7 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
   const mutation = useMutation({
     mutationFn: (limit: RateLimit) => api.saveRateLimit(limit),
     onSuccess: (saved) => {
+      if (drafts) drafts.limit = null
       queryClient.setQueryData(['rate-limit'], saved)
       setDraft({})
       toast.success(t('limitSaved'))
@@ -40,6 +45,9 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
   const m = Number(perMinutes)
   const valid = Number.isSafeInteger(q) && q >= 1 && Number.isSafeInteger(m) && m >= 1
   const changed = q !== initial.questions || m !== initial.perMinutes
+  useEffect(() => {
+    if (drafts) drafts.limit = changed ? draft : null
+  }, [changed, draft, drafts])
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -64,7 +72,7 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             value={questions}
             disabled={mutation.isPending}
             onChange={(e) => edit('questions', e.target.value)}
-            className="h-11 w-full sm:w-32"
+            className="h-11 w-full border-muted-foreground sm:w-32"
             aria-invalid={!Number.isSafeInteger(q) || q < 1}
             aria-required="true"
           />
@@ -83,7 +91,7 @@ function RateLimitForm({ initial }: { initial: RateLimit }) {
             value={perMinutes}
             disabled={mutation.isPending}
             onChange={(e) => edit('perMinutes', e.target.value)}
-            className="h-11 w-full sm:w-32"
+            className="h-11 w-full border-muted-foreground sm:w-32"
             aria-invalid={!Number.isSafeInteger(m) || m < 1}
             aria-required="true"
           />

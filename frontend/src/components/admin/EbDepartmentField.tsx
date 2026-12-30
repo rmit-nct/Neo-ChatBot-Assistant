@@ -9,7 +9,9 @@ const departments = ['Financial', 'Technology', 'Human Resources', 'Marketing']
 
 const board = 'Executive Board'
 
-const menuClass = 'z-50 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg'
+// Leave room for the second menu and the roster's inset on compact screens.
+const menuClass =
+  'z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] max-w-[calc(50vw-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 wrap-anywhere text-popover-foreground shadow-lg'
 const itemClass =
   'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[state=open]:bg-accent'
 
@@ -74,14 +76,14 @@ export function EbDepartmentField({
       <Menu.Root>
         <Menu.Trigger
           type="button"
-          aria-labelledby={id}
+          aria-labelledby={`${id} ${id}-value`}
           aria-invalid={needsChoice || (!department && (touched || !!previous))}
           aria-describedby={
             !department && (previous || touched)
               ? `${id}-error`
               : needsChoice
-                ? `${id}-value ${id}-choice`
-                : `${id}-value`
+                ? `${id}-choice`
+                : undefined
           }
           onBlur={onBlur}
           className="flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-1 rounded-md border border-input bg-card pr-2.5 pl-3 text-left text-sm text-foreground shadow-xs hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"

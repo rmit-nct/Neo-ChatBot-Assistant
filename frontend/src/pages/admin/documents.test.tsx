@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: {} },
 }))
 
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import { resetMockData, setMockLatency } from '@/lib/mock-api'
 import { DocumentsPage } from '@/pages/admin/DocumentsPage'
 import { renderWithProviders } from '@/test/utils'
@@ -120,6 +120,21 @@ describe('documents table', () => {
       'aria-sort',
       'ascending',
     )
+  })
+
+  it('wraps a 200-character title and keeps the delete actions in a bounded dialog', async () => {
+    const user = userEvent.setup()
+    const [doc] = await api.listDocuments()
+    const title = 'W'.repeat(200)
+    vi.spyOn(api, 'listDocuments').mockResolvedValueOnce([{ ...doc, title }])
+    renderWithProviders(<DocumentsPage />)
+    await user.click(await screen.findByRole('button', { name: `Delete: ${title}` }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveClass('grid-cols-1', 'max-h-[90dvh]', 'overflow-y-auto')
+    expect(within(dialog).getByText(/WWWW/)).toHaveClass('wrap-anywhere')
+    expect(within(dialog).getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('deletes selected documents in bulk after confirmation', async () => {

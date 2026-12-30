@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { BarChart3, FileText, Flag, LogOut, Menu, Users, X } from 'lucide-react'
-import { type MouseEvent, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
+import { type MouseEvent, useState } from 'react'
+import { Link, NavLink, Outlet, useBeforeUnload, useMatch, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminBackdrop } from '@/components/admin/AdminBackdrop'
 import { BrandMark } from '@/components/BrandMark'
@@ -16,9 +16,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { signOut, useSession } from '@/hooks/useSession'
 import { useT } from '@/i18n'
-import { api } from '@/lib/api'
-import type { EbTerm } from '@/lib/types'
+import { adminApi as api } from '@/lib/admin-api'
 import { cn } from '@/lib/utils'
+import type { AdminDrafts } from './admin-drafts'
 
 export function AdminShell() {
   const { t } = useT()
@@ -26,14 +26,22 @@ export function AdminShell() {
   const navigate = useNavigate()
   const editingEb = useMatch('/admin/eb')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  // Keep the draft in this signed-in shell across browser Back/Forward.
-  const draft = useRef<EbTerm | null>(null)
+  const [drafts] = useState<AdminDrafts>(() => ({ eb: null, documents: new Map(), limit: null }))
   const [pending, setPending] = useState<(() => void) | null>(null)
+
+  function hasDrafts() {
+    return Boolean(drafts.eb || drafts.limit || drafts.documents.size)
+  }
+  useBeforeUnload((event) => {
+    if (!hasDrafts()) return
+    event.preventDefault()
+    event.returnValue = ''
+  })
 
   function followLink(event: MouseEvent<HTMLAnchorElement>, to: string) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return
-    if (draft.current && (to === '/' || (editingEb && to !== '/admin/eb'))) {
+    if ((hasDrafts() && to === '/') || (drafts.eb && editingEb && to !== '/admin/eb')) {
       event.preventDefault()
       setPending(() => () => {
         setMobileMenuOpen(false)
@@ -80,12 +88,14 @@ export function AdminShell() {
       >
         <AlertDialogContent>
           <AlertDialogTitle>{t('leaveUnsaved')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('loseEbChanges')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t(drafts.limit || drafts.documents.size ? 'loseAdminChanges' : 'loseEbChanges')}
+          </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('keepEditing')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                draft.current = null
+                drafts.eb = null
                 pending?.()
               }}
             >
@@ -100,7 +110,7 @@ export function AdminShell() {
       >
         {t('skipToContent')}
       </a>
-      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-card/80 text-foreground backdrop-blur-xl lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:border-r lg:border-b-0">
+      <aside className="flex w-full shrink-0 flex-col border-b border-border bg-card/80 text-foreground backdrop-blur-xl lg:sticky lg:top-0 lg:h-svh lg:w-[248px] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
@@ -161,7 +171,7 @@ export function AdminShell() {
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
                     {badge !== undefined && badge > 0 && (
-                      <span className="flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-semibold text-destructive-foreground">
+                      <span className="flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-semibold text-destructive-foreground dark:bg-destructive-text dark:text-brand-navy">
                         {badge}
                       </span>
                     )}
@@ -178,7 +188,7 @@ export function AdminShell() {
               <button
                 type="button"
                 onClick={() =>
-                  draft.current ? setPending(() => handleSignOut) : void handleSignOut()
+                  hasDrafts() ? setPending(() => handleSignOut) : void handleSignOut()
                 }
                 className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-medium hover:bg-foreground/5 hover:text-accent-foreground"
               >
@@ -190,7 +200,7 @@ export function AdminShell() {
         </div>
       </aside>
       <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
-        <Outlet context={draft} />
+        <Outlet context={drafts} />
       </main>
     </div>
   )

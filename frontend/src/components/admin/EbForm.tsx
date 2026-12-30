@@ -1,7 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
-import type { FormEvent, RefObject } from 'react'
+import type { FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +15,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n'
 import type { EbMember, EbTerm } from '@/lib/types'
+import { useAdminDrafts } from './admin-drafts'
 import { EbDepartmentField, isEbDepartmentValid, normalizeDepartment } from './EbDepartmentField'
 import { EmptyState } from './States'
 
@@ -52,26 +52,16 @@ export function EbForm({
   onDiscard?: () => void
 }) {
   const { t } = useT()
-  const draft = useOutletContext<RefObject<EbTerm | null> | null>()
-  const [term, setTerm] = useState<EbTerm>(() => draft?.current ?? initial)
+  const drafts = useAdminDrafts()
+  const [term, setTerm] = useState<EbTerm>(() => drafts?.eb ?? initial)
   const [touched, setTouched] = useState(false)
 
   const dirty = useMemo(() => sortKey(term) !== sortKey(initial), [term, initial])
   const invalid = touched && !isEbFormValid(term)
 
   useEffect(() => {
-    if (draft) draft.current = dirty ? term : null
-  }, [draft, dirty, term])
-
-  useEffect(() => {
-    if (!dirty) return
-    function onBeforeUnload(e: BeforeUnloadEvent) {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
+    if (drafts) drafts.eb = dirty ? term : null
+  }, [drafts, dirty, term])
 
   function updateMember(id: string, patch: Partial<EbMember>) {
     setTerm((prev) => ({

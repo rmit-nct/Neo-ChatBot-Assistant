@@ -15,8 +15,8 @@ import { RateLimitCard } from '@/components/admin/RateLimitCard'
 import { SegmentedControl } from '@/components/admin/SegmentedControl'
 import { EmptyState, ErrorState, LoadingRows } from '@/components/admin/States'
 import { useT } from '@/i18n'
+import { adminApi as api } from '@/lib/admin-api'
 import { formatDate, localDay } from '@/lib/admin-dates'
-import { api } from '@/lib/api'
 
 type Range = '7' | '14' | '30'
 
@@ -104,7 +104,9 @@ export function DashboardPage() {
 
   const perDay = statsQuery.data?.perDay ?? []
   const topics = statsQuery.data?.topics ?? []
+  const topicTotal = topics.reduce((sum, topic) => sum + topic.count, 0)
   const lastTopic = topics.at(-1)
+  const usageFallback = t(statsQuery.isLoading ? 'loading' : 'noDataAvailable')
   const total = perDay.reduce((sum, d) => sum + d.count, 0)
   const today = localDay()
   const peak = perDay.reduce((best, d) => (d.count > best.count ? d : best), {
@@ -134,64 +136,56 @@ export function DashboardPage() {
         />
       </AdminPageHeader>
 
-      {statsQuery.isLoading ? (
-        <div className="space-y-5" aria-busy="true">
-          <div className="rounded-xl border border-border bg-card">
-            <LoadingRows cols={6} />
-          </div>
-        </div>
-      ) : statsQuery.isError ? (
-        <div className="rounded-xl border border-border bg-card">
-          <ErrorState onRetry={() => statsQuery.refetch()} />
-        </div>
-      ) : !statsQuery.data || perDay.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card">
-          <EmptyState message={t('noStats')} />
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 min-[1152px]:grid-cols-4">
-            <Metric
-              title={`${t('questions')} (${t(RANGE_LABEL[range])})`}
-              value={total}
-              detail={t('dailyAverage', { count: average })}
-              icon={MessagesSquare}
-            />
-            <Metric
-              title={t('kpiPeakDay')}
-              value={peak.count}
-              detail={peakDate}
-              icon={CalendarDays}
-            />
-            <Metric
-              title={t('kpiIndexedDocs')}
-              value={
-                docsQuery.isSuccess ? indexed : t(docsQuery.isError ? 'noDataAvailable' : 'loading')
-              }
-              detail={docsQuery.isSuccess ? t('docsTotal', { count: docs.length }) : ''}
-              icon={Files}
-              to="/admin/documents?status=indexed"
-            />
-            <Metric
-              title={t('kpiOpenFlags')}
-              value={
-                flagsQuery.isSuccess ? open : t(flagsQuery.isError ? 'noDataAvailable' : 'loading')
-              }
-              detail={
-                flagsQuery.isSuccess ? t('resolvedTotal', { count: flags.length - open }) : ''
-              }
-              icon={Flag}
-              alert
-              to="/admin/flags?status=open"
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 min-[1152px]:grid-cols-4">
+        <Metric
+          title={`${t('questions')} (${t(RANGE_LABEL[range])})`}
+          value={perDay.length ? total : usageFallback}
+          detail={perDay.length ? t('dailyAverage', { count: average }) : ''}
+          icon={MessagesSquare}
+        />
+        <Metric
+          title={t('kpiPeakDay')}
+          value={perDay.length ? peak.count : usageFallback}
+          detail={perDay.length ? peakDate : ''}
+          icon={CalendarDays}
+        />
+        <Metric
+          title={t('kpiIndexedDocs')}
+          value={
+            docsQuery.isSuccess ? indexed : t(docsQuery.isError ? 'noDataAvailable' : 'loading')
+          }
+          detail={docsQuery.isSuccess ? t('docsTotal', { count: docs.length }) : ''}
+          icon={Files}
+          to="/admin/documents?status=indexed"
+        />
+        <Metric
+          title={t('kpiOpenFlags')}
+          value={
+            flagsQuery.isSuccess ? open : t(flagsQuery.isError ? 'noDataAvailable' : 'loading')
+          }
+          detail={flagsQuery.isSuccess ? t('resolvedTotal', { count: flags.length - open }) : ''}
+          icon={Flag}
+          alert
+          to="/admin/flags?status=open"
+        />
+      </div>
 
-          <div className="grid grid-cols-1 gap-5 min-[1152px]:grid-cols-3">
-            <section className={`${panel} min-[1152px]:col-span-2`}>
+      <div className="grid grid-cols-1 gap-5 min-[1152px]:grid-cols-3">
+        <section className={`${panel} min-[1152px]:col-span-2`}>
+          {statsQuery.isLoading ? (
+            <LoadingRows cols={6} />
+          ) : statsQuery.isError ? (
+            <ErrorState onRetry={() => statsQuery.refetch()} />
+          ) : !perDay.length ? (
+            <EmptyState message={t('noStats')} />
+          ) : (
+            <>
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold">{t('questionsPerDay')}</h2>
-                  <p className="text-sm text-muted-foreground">{t('totalQuestions', { total })}</p>
+                  <h2 className="text-lg font-semibold text-balance">{t('questionsPerDay')}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {total === 1 ? t('oneQuestion') : t('totalQuestions', { total })}
+                  </p>
                 </div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
@@ -250,85 +244,93 @@ export function DashboardPage() {
                   </tbody>
                 </table>
               </details>
-            </section>
+            </>
+          )}
+        </section>
 
-            <section className={`${panel} [section:has(details[open])+&]:self-start`}>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
-                <h2 className="text-lg font-semibold">{t('indexingOverview')}</h2>
-                <Link className={viewAll} to="/admin/documents">
-                  {t('dashboardViewAll')}
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
+        <section className={`${panel} [section:has(details[open])+&]:self-start`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
+            <h2 className="text-lg font-semibold text-balance">{t('indexingOverview')}</h2>
+            <Link className={viewAll} to="/admin/documents">
+              {t('dashboardViewAll')}
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+          {docsQuery.isError ? (
+            <ErrorState onRetry={() => docsQuery.refetch()} />
+          ) : docsQuery.isLoading ? (
+            <LoadingRows cols={2} />
+          ) : (
+            <>
+              <div className="rounded-lg bg-nct-navy p-5 text-brand-white">
+                <p className="text-sm">{t('indexedShare')}</p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums">
+                  {docs.length
+                    ? new Intl.NumberFormat(lang, {
+                        style: 'percent',
+                        maximumFractionDigits: 1,
+                      }).format(indexed / docs.length)
+                    : '—'}
+                </p>
+                <div
+                  aria-hidden="true"
+                  className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-white/20"
+                >
+                  <div
+                    className="h-full rounded-full bg-brand-amber"
+                    style={{ width: `${docs.length ? (indexed / docs.length) * 100 : 0}%` }}
+                  />
+                </div>
               </div>
-              {docsQuery.isError ? (
-                <ErrorState onRetry={() => docsQuery.refetch()} />
-              ) : docsQuery.isLoading ? (
-                <LoadingRows cols={2} />
-              ) : (
-                <>
-                  <div className="rounded-lg bg-nct-navy p-5 text-brand-white">
-                    <p className="text-sm">{t('indexedShare')}</p>
-                    <p className="mt-1 text-3xl font-semibold tabular-nums">
-                      {docs.length
-                        ? new Intl.NumberFormat(lang, {
-                            style: 'percent',
-                            maximumFractionDigits: 1,
-                          }).format(indexed / docs.length)
-                        : '—'}
-                    </p>
-                    <div
-                      aria-hidden="true"
-                      className="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-white/20"
+              <ul className="mt-3 divide-y divide-border">
+                {statuses.map((status) => (
+                  <li key={status}>
+                    <Link
+                      className="flex min-h-14 items-center gap-3 rounded-md px-2 text-sm hover:bg-accent"
+                      to={`/admin/documents?status=${status}`}
                     >
-                      <div
-                        className="h-full rounded-full bg-brand-amber"
-                        style={{ width: `${docs.length ? (indexed / docs.length) * 100 : 0}%` }}
+                      <span
+                        aria-hidden="true"
+                        className={`size-2.5 rounded-full ${status === 'indexed' ? 'bg-brand-steel' : status === 'indexing' ? 'bg-brand-amber' : 'bg-muted-foreground'}`}
                       />
-                    </div>
-                  </div>
-                  <ul className="mt-3 divide-y divide-border">
-                    {statuses.map((status) => (
-                      <li key={status}>
-                        <Link
-                          className="flex min-h-14 items-center gap-3 rounded-md px-2 text-sm hover:bg-accent"
-                          to={`/admin/documents?status=${status}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`size-2.5 rounded-full ${status === 'indexed' ? 'bg-brand-steel' : status === 'indexing' ? 'bg-brand-amber' : 'bg-muted-foreground'}`}
-                          />
-                          {t(status)}{' '}
-                          <span className="ml-auto text-base font-semibold tabular-nums">
-                            {docs.filter((d) => d.status === status).length}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
+                      {t(status)}{' '}
+                      <span className="ml-auto text-base font-semibold tabular-nums">
+                        {docs.filter((d) => d.status === status).length}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        {statsQuery.data && (
+          <>
             <section className={panel}>
-              <h2 className="mb-3 text-lg font-semibold">{t('mostAskedTopics')}</h2>
-              <RankedBars
-                ariaLabel={t('chartSummary')}
-                summary={t('topicsSummary', {
-                  total: topics.reduce((sum, topic) => sum + topic.count, 0),
-                  first: topics[0] ? t(categoryLabelKeys[topics[0].category]) : '—',
-                  last: lastTopic ? t(categoryLabelKeys[lastTopic.category]) : '—',
-                })}
-                data={topics.map((topic) => ({
-                  key: topic.category,
-                  label: t(categoryLabelKeys[topic.category]),
-                  value: topic.count,
-                  href: `/admin/documents?category=${topic.category}`,
-                }))}
-              />
+              <h2 className="mb-3 text-lg font-semibold text-balance">{t('mostAskedTopics')}</h2>
+              {!topics.length ? (
+                <p className="text-sm text-muted-foreground">{t('noTopics')}</p>
+              ) : (
+                <RankedBars
+                  ariaLabel={t('chartSummary')}
+                  summary={t(topicTotal === 1 ? 'oneTopicQuestion' : 'topicsSummary', {
+                    total: topicTotal,
+                    first: topics[0] ? t(categoryLabelKeys[topics[0].category]) : '—',
+                    last: lastTopic ? t(categoryLabelKeys[lastTopic.category]) : '—',
+                  })}
+                  data={topics.map((topic) => ({
+                    key: topic.category,
+                    label: t(categoryLabelKeys[topic.category]),
+                    value: topic.count,
+                    href: `/admin/documents?category=${topic.category}`,
+                  }))}
+                />
+              )}
             </section>
 
             <section className={`${panel} min-[1152px]:col-span-2`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{t('mostFlagged')}</h2>
+                <h2 className="text-lg font-semibold text-balance">{t('mostFlagged')}</h2>
                 <Link to="/admin/flags" className={viewAll}>
                   {t('dashboardViewAll')}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -385,9 +387,9 @@ export function DashboardPage() {
                 </table>
               )}
             </section>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
       <RateLimitCard />
     </div>
   )

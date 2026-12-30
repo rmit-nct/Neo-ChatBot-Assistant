@@ -20,7 +20,8 @@ async function renderLoaded() {
   return view
 }
 
-const department = (role: string) => screen.getByRole('button', { name: `Department ${role}` })
+const department = (role: string) =>
+  screen.getByRole('button', { name: (name) => name.startsWith(`Department ${role} `) })
 async function choose(user: ReturnType<typeof userEvent.setup>, role: string, name: string) {
   await user.click(department(role))
   if (name === 'Software' || name === 'Hardware') {
@@ -106,7 +107,12 @@ describe('current EB form', () => {
       const row = within(memberRows[index])
       expect(row.getByRole('textbox', { name: /^Full name/ })).toHaveValue(name)
       expect(row.getByRole('textbox', { name: /^Role/ })).toHaveValue(role)
-      expect(row.getByRole('button', { name: /^Department/ })).toHaveTextContent(assignment)
+      const button = row.getByRole('button', { name: /^Department/ })
+      expect(button).toHaveTextContent(assignment)
+      expect(button.getAttribute('aria-describedby')).toBeNull()
+      expect(button).toHaveAccessibleName(
+        `Department ${role}${role === 'Technology Manager' ? ` – ${name}` : ''} ${assignment}`,
+      )
     })
     expect(department('Technology Manager – Pham Minh Dat')).toHaveTextContent(
       'Technology (Software)',
@@ -161,6 +167,11 @@ describe('current EB form', () => {
     select.focus()
     await user.keyboard('{ArrowDown}{Home}{ArrowDown}{ArrowRight}')
     expect(await screen.findByRole('menuitem', { name: 'Software' })).toHaveFocus()
+    const menus = screen.getAllByRole('menu')
+    expect(menus).toHaveLength(2)
+    for (const menu of menus) {
+      expect(menu).toHaveClass('max-w-[calc(50vw-1.5rem)]', 'overflow-y-auto')
+    }
     await user.keyboard('{ArrowLeft}{Escape}')
     expect(select).toHaveTextContent('Executive Board')
     expect(screen.getByRole('button', { name: 'Save and re-index' })).toBeDisabled()
@@ -233,7 +244,7 @@ describe('current EB form', () => {
     expect(screen.getByRole('button', { name: 'Save and re-index' })).toBeDisabled()
     await choose(user, 'Lead', 'Hardware')
     await user.click(screen.getByRole('button', { name: 'VI' }))
-    const trigger = member.getByRole('button', { name: 'Ban Lead' })
+    const trigger = member.getByRole('button', { name: 'Ban Lead Technology (Phần cứng)' })
     expect(trigger).toHaveTextContent('Technology (Phần cứng)')
     await user.click(trigger)
     await user.click(screen.getByRole('menuitem', { name: 'Technology' }))

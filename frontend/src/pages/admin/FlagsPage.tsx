@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, FileText, Info, Search } from 'lucide-react'
-import { useId, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useId, useRef } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
@@ -19,7 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import type { Flag, FlagStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import styles from './FlagsPage.module.css'
@@ -31,6 +31,7 @@ export function FlagsPage() {
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ['flags'], queryFn: api.listFlags })
   const [searchParams, setSearchParams] = useSearchParams()
+  const { key: entry } = useLocation()
   const status = searchParams.get('status')
   const statusFilter: FlagFilter = status === 'open' || status === 'resolved' ? status : 'all'
   const search = searchParams.get('q') ?? ''
@@ -47,8 +48,11 @@ export function FlagsPage() {
   const detailRef = useRef<HTMLElement | null>(null)
 
   const resolveMutation = useMutation({
-    mutationFn: (id: string) => api.resolveFlag(id),
-    onSuccess: () => {
+    mutationFn: ({ id }: { id: string; entry: string }) => api.resolveFlag(id),
+    onSuccess: (resolved) => {
+      queryClient.setQueryData<Flag[]>(['flags'], (current) =>
+        current?.map((flag) => (flag.id === resolved.id ? resolved : flag)),
+      )
       queryClient.invalidateQueries({ queryKey: ['flags'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       toast.success(t('resolved'))
@@ -83,9 +87,32 @@ export function FlagsPage() {
         : 1
   const visible = filteredFlags.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const selected =
-    visible.find((f) => f.id === selectedId) ??
-    visible.find((f) => f.status === 'open') ??
-    visible[0]
+    selectedId === null
+      ? (visible.find((f) => f.status === 'open') ?? visible[0])
+      : visible.find((f) => f.id === selectedId)
+  const missing = selectedId !== null && !selected
+
+  // Never move focus or rewrite filters if the admin navigated during the request.
+  const restoreFocus = useRef(false)
+  useEffect(() => {
+    if (resolveMutation.isSuccess && resolveMutation.variables.entry === entry) {
+      resolveMutation.reset()
+      if (missing) {
+        const next = new URLSearchParams(searchParams)
+        next.delete('flag')
+        next.set('page', String(page))
+        restoreFocus.current = true
+        setSearchParams(next, { replace: true })
+        return
+      }
+      restoreFocus.current = true
+    }
+    if (restoreFocus.current && !missing) {
+      restoreFocus.current = false
+      const target = selectedButton.current ?? document.getElementById(searchId)
+      target?.focus()
+    }
+  }, [entry, missing, page, resolveMutation, searchId, searchParams, setSearchParams])
 
   function backToList() {
     const target = selectedButton.current ?? document.getElementById(searchId)
@@ -190,7 +217,7 @@ export function FlagsPage() {
       <div className="space-y-6">
         {header}
         <div className="rounded-xl border border-border bg-card">
-          <EmptyState message={t('noFlagsYet')} />
+          <EmptyState message={t(missing ? 'flagUnavailable' : 'noFlagsYet')} />
         </div>
       </div>
     )
@@ -232,7 +259,7 @@ export function FlagsPage() {
             {filteredFlags.length === 0 ? (
               <div className="rounded-xl border border-border bg-card">
                 <EmptyState
-                  message={t('noFlags')}
+                  message={t(missing ? 'flagUnavailable' : 'noFlags')}
                   action={
                     <Button
                       variant="outline"
@@ -312,7 +339,7 @@ export function FlagsPage() {
             ref={detailRef}
             tabIndex={-1}
             aria-label={t('flagDetails')}
-            aria-describedby={`${detailId}-question`}
+            aria-describedby={selected ? `${detailId}-question` : undefined}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault()
@@ -342,7 +369,7 @@ export function FlagsPage() {
                   <h2 className="mb-1 text-sm font-semibold text-muted-foreground">
                     {t('question')}
                   </h2>
-                  <p id={`${detailId}-question`} className="font-medium">
+                  <p id={`${detailId}-question`} className="font-medium text-pretty">
                     {selected.question}
                   </p>
                 </div>
@@ -365,7 +392,7 @@ export function FlagsPage() {
                     {t('citedSource')}
                   </h2>
                   <Link
-                    to={`/admin/documents?doc=${selected.documentId}`}
+                    to={`/admin/documents?doc=${encodeURIComponent(selected.documentId)}`}
                     className="flex min-h-11 items-center gap-2 rounded-lg bg-brand-steel/10 p-3 text-sm font-medium underline-offset-4 hover:underline"
                   >
                     <FileText className="size-4 shrink-0 text-brand-steel" aria-hidden="true" />
@@ -381,7 +408,7 @@ export function FlagsPage() {
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Button variant="outline" className="h-11 flex-1" asChild>
-                    <Link to={`/admin/documents?doc=${selected.documentId}`}>
+                    <Link to={`/admin/documents?doc=${encodeURIComponent(selected.documentId)}`}>
                       {t('fixTheDocument')}
                     </Link>
                   </Button>
@@ -389,7 +416,7 @@ export function FlagsPage() {
                     <Button
                       className="h-11 flex-1"
                       disabled={resolveMutation.isPending}
-                      onClick={() => resolveMutation.mutate(selected.id)}
+                      onClick={() => resolveMutation.mutate({ id: selected.id, entry })}
                     >
                       <Check className="size-4" aria-hidden="true" />
                       {resolveMutation.isPending ? t('saving') : t('markAsResolved')}
@@ -398,7 +425,9 @@ export function FlagsPage() {
                 </div>
               </>
             ) : (
-              <p className="text-muted-foreground">{t('selectFlag')}</p>
+              <p role="status" className="text-muted-foreground">
+                {t('flagUnavailable')}
+              </p>
             )}
           </aside>
         )}

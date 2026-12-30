@@ -27,12 +27,10 @@ export function ColumnChart({
   ariaLabel: string
   className?: string
 }) {
-  const max = Math.max(...data.map((d) => d.value), 1)
-  const ticks = [
-    { key: 'max', value: max },
-    { key: 'mid', value: Math.round(max / 2) },
-    { key: 'zero', value: 0 },
-  ]
+  const peak = Math.max(...data.map((d) => d.value), 1)
+  // Align the midpoint with a whole question, even for odd peaks.
+  const max = peak === 1 ? 1 : Math.ceil(peak / 2) * 2
+  const ticks = max === 1 ? [1, 0] : [max, max / 2, 0]
   const showEvery = data.length > 16 ? 4 : data.length > 8 ? 2 : 1
   const mid = Math.floor(data.length / 2)
   const last = data.length - 1
@@ -45,14 +43,14 @@ export function ColumnChart({
             className="flex h-44 sm:h-56 w-7 shrink-0 flex-col justify-between text-right text-[11px] tabular-nums text-muted-foreground"
           >
             {ticks.map((tick) => (
-              <span key={tick.key}>{tick.value}</span>
+              <span key={tick}>{tick}</span>
             ))}
           </div>
           <div className="min-w-0 flex-1">
             <div className="relative" aria-hidden="true">
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
                 {ticks.map((tick) => (
-                  <div key={tick.key} className="border-t border-dashed border-border" />
+                  <div key={tick} className="border-t border-dashed border-border" />
                 ))}
               </div>
               <div className="relative flex h-44 sm:h-56 items-end gap-1 sm:gap-2">
@@ -129,7 +127,7 @@ export function RankedBars({
               <div className="h-2.5 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <div
                   className="h-2.5 rounded-full bg-brand-steel"
-                  style={{ width: `${Math.max((d.value / max) * 100, 2)}%` }}
+                  style={{ width: `${(d.value / max) * 100}%` }}
                 />
               </div>
               <span className="w-8 shrink-0 text-right text-xs font-medium tabular-nums">
@@ -144,7 +142,7 @@ export function RankedBars({
               <div className="h-2.5 flex-1 rounded-full bg-muted" aria-hidden="true">
                 <div
                   className="h-2.5 rounded-full bg-brand-steel"
-                  style={{ width: `${Math.max((d.value / max) * 100, 2)}%` }}
+                  style={{ width: `${(d.value / max) * 100}%` }}
                 />
               </div>
               <span className="w-8 shrink-0 text-right text-xs font-medium tabular-nums">

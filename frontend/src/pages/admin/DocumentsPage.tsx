@@ -10,9 +10,10 @@ import {
   Upload,
 } from 'lucide-react'
 import { type MouseEventHandler, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
+import { useAdminDrafts } from '@/components/admin/admin-drafts'
 import { categoryLabelKeys } from '@/components/admin/categories'
 import { DocumentDialog } from '@/components/admin/DocumentDialog'
 import { PAGE_SIZE, Pagination } from '@/components/admin/Pagination'
@@ -47,8 +48,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useT } from '@/i18n'
-import { originalFileUrl } from '@/lib/admin-api'
-import { api } from '@/lib/api'
+import { adminApi as api, originalFileUrl } from '@/lib/admin-api'
 import { USE_MOCK } from '@/lib/supabase'
 import type { Document } from '@/lib/types'
 import { ApiError, CATEGORIES } from '@/lib/types'
@@ -125,10 +125,15 @@ export function DocumentsPage() {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
-  // Arriving from Flagged answers (`?doc=<id>`) opens that document.
-  const [dialog, setDialog] = useState<{ open: boolean; doc: Document | null }>({
-    open: false,
-    doc: null,
+  const drafts = useAdminDrafts()?.documents
+  const { key: entry } = useLocation()
+  // Deep links use the current document list. Restore local dialogs only on their own history entry.
+  const [dialog, setDialog] = useState<{ open: boolean; doc: Document | null }>(() => {
+    const resume =
+      drafts &&
+      !searchParams.has('doc') &&
+      Array.from(drafts.values()).find((draft) => draft.entry === entry)
+    return resume ? { open: true, doc: resume.doc } : { open: false, doc: null }
   })
   const [deleting, setDeleting] = useState<Document | null>(null)
   const requestedDocId = searchParams.get('doc')
@@ -140,7 +145,8 @@ export function DocumentsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.deleteDocument(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      drafts?.delete(id)
       queryClient.invalidateQueries({ queryKey: ['documents'] })
       toast.success(t('documentDeleted'))
     },
@@ -154,6 +160,7 @@ export function DocumentsPage() {
       return docs.filter((_, index) => results[index].status === 'rejected')
     },
     onSuccess: (failed, docs) => {
+      for (const doc of docs) if (!failed.includes(doc)) drafts?.delete(doc.id)
       setSelectedIds(new Set())
       setFailures(failed.length ? { docs: failed, total: docs.length } : null)
       if (!failed.length) toast.success(t('documentsDeleted'))
@@ -573,6 +580,7 @@ export function DocumentsPage() {
 
       {openDialog.open && (
         <DocumentDialog
+          key={openDialog.doc?.id ?? 'new'}
           open
           initial={openDialog.doc}
           onReturnFocus={() => {
@@ -586,10 +594,10 @@ export function DocumentsPage() {
       )}
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
+        <AlertDialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto overscroll-contain">
+          <AlertDialogHeader className="min-w-0 grid-cols-1">
             <AlertDialogTitle>{t('deleteConfirmTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="min-w-0 wrap-anywhere">
               {deleting ? `“${deleting.title}” — ${t('deleteConfirmBody')}` : ''}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -609,7 +617,7 @@ export function DocumentsPage() {
       </AlertDialog>
 
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto overscroll-contain">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteSelectedTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

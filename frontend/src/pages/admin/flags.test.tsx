@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase', () => ({
@@ -8,15 +9,91 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: {} },
 }))
 
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import { resetMockData, setMockLatency } from '@/lib/mock-api'
 import { FlagsPage } from '@/pages/admin/FlagsPage'
 import { renderWithProviders } from '@/test/utils'
+
+function SearchParams() {
+  return <output data-testid="params">{useLocation().search}</output>
+}
 
 describe('flagged answers', () => {
   beforeEach(() => {
     setMockLatency(0)
     resetMockData()
+  })
+
+  it.each(['flag=missing', 'flag=', 'status=open&flag=f5', 'q=president&flag=f2'])(
+    'never substitutes an actionable answer for an unavailable link (%s)',
+    async (params) => {
+      const user = userEvent.setup()
+      renderWithProviders(<FlagsPage />, { route: `/admin/flags?${params}` })
+      await screen.findByText(/This report is unavailable/)
+      expect(screen.queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Fix the document' })).not.toBeInTheDocument()
+      const first = screen.getByRole('button', { name: 'Who is the current president of NCT?' })
+      expect(first).toHaveAttribute('aria-pressed', 'false')
+      await user.click(first)
+      expect(await screen.findByRole('button', { name: 'Mark as resolved' })).toBeEnabled()
+    },
+  )
+
+  it('clears a resolved deep link from the Open filter and focuses the next visible row', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <SearchParams />
+        <FlagsPage />
+      </>,
+      { route: '/admin/flags?status=open&flag=f1' },
+    )
+    await user.click(await screen.findByRole('button', { name: 'Mark as resolved' }))
+    await waitFor(() => expect(screen.getByTestId('params')).not.toHaveTextContent('flag='))
+    expect(screen.getByTestId('params')).toHaveTextContent('status=open')
+    const next = screen.getByRole('button', { name: 'When did NCT start?' })
+    await waitFor(() => expect(next).toHaveFocus())
+    expect(next).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('respects a new selection while an older resolution is still in flight', async () => {
+    const user = userEvent.setup()
+    let finish = () => {}
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const resolveFlag = api.resolveFlag.bind(api)
+    vi.spyOn(api, 'resolveFlag').mockImplementationOnce(async (id) => {
+      await pending
+      return resolveFlag(id)
+    })
+    renderWithProviders(
+      <>
+        <SearchParams />
+        <FlagsPage />
+      </>,
+      { route: '/admin/flags?status=open&flag=f1' },
+    )
+    await user.click(await screen.findByRole('button', { name: 'Mark as resolved' }))
+    const next = screen.getByRole('button', { name: 'What projects has NCT run?' })
+    await user.click(next)
+    finish()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Who is the current president of NCT?' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(next).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('params')).toHaveTextContent('flag=f3')
+  })
+
+  it('focuses search after resolving the last matching open report', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<FlagsPage />, { route: '/admin/flags?status=open&q=president&flag=f1' })
+    await user.click(await screen.findByRole('button', { name: 'Mark as resolved' }))
+    await screen.findByText('No flagged answers.')
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus())
+    expect(screen.queryByRole('button', { name: 'Mark as resolved' })).not.toBeInTheDocument()
   })
 
   it('keeps the question, source, status and date together with full-height filters', async () => {
@@ -123,6 +200,7 @@ describe('flagged answers', () => {
     await user.keyboard('{Enter}')
     await waitFor(() => expect(panel).toHaveFocus())
     expect(panel).toHaveAccessibleDescription('When did NCT start?')
+    expect(panel.querySelector('p')).toHaveClass('text-pretty')
     await user.tab()
     expect(screen.getByRole('button', { name: 'Back to list' })).toHaveFocus()
     await user.keyboard('{Escape}')

@@ -3,8 +3,6 @@ export const localFAQ =
   document.querySelector('meta[name="neo-mode"]')?.getAttribute('content') === 'local-faq'
 const API_URL = localFAQ ? '' : (import.meta.env.VITE_API_URL ?? '')
 
-export { adminApi as api } from './admin-api'
-
 export type Citation = {
   document_id: string
   title: string

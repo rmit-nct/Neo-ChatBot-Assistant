@@ -52,7 +52,7 @@ export function LoginPage() {
   }
 
   return (
-    <div
+    <main
       data-admin-ui=""
       className="relative flex min-h-svh items-center justify-center p-4 sm:p-8"
     >
@@ -223,6 +223,6 @@ export function LoginPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

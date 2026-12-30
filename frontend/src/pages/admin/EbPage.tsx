@@ -1,24 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { RefObject } from 'react'
-import { useOutletContext } from 'react-router-dom'
 import { toast } from 'sonner'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
+import { useAdminDrafts } from '@/components/admin/admin-drafts'
 import { EbForm } from '@/components/admin/EbForm'
 import { ErrorState, LoadingRows } from '@/components/admin/States'
 import { useT } from '@/i18n'
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import type { EbTerm } from '@/lib/types'
 
 export function EbPage() {
   const { t } = useT()
-  const draft = useOutletContext<RefObject<EbTerm | null> | null>()
+  const drafts = useAdminDrafts()
   const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ['eb'], queryFn: api.getEbTerm })
 
   const saveMutation = useMutation({
     mutationFn: (term: EbTerm) => api.saveEbTerm(term),
     onSuccess: (saved) => {
-      if (draft) draft.current = null
+      if (drafts) drafts.eb = null
       queryClient.setQueryData(['eb'], saved)
       queryClient.invalidateQueries({ queryKey: ['documents'] })
       toast.success(t('ebSaved'))

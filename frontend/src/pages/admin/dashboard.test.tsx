@@ -8,7 +8,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: {} },
 }))
 
-import { api } from '@/lib/api'
+import { adminApi as api } from '@/lib/admin-api'
 import { resetMockData, setMockLatency } from '@/lib/mock-api'
 import { DashboardPage } from '@/pages/admin/DashboardPage'
 import { renderWithProviders } from '@/test/utils'
@@ -92,18 +92,64 @@ describe('dashboard', () => {
     expect(await screen.findByText('Questions (30 days)')).toBeInTheDocument()
   })
 
-  it('keeps limits available when statistics fail', async () => {
+  it('keeps document indexing, flag totals and limits available when statistics fail', async () => {
     vi.spyOn(api, 'getStats').mockRejectedValueOnce(new Error('offline'))
     renderWithProviders(<DashboardPage />)
     await screen.findByRole('alert')
+    expect(await screen.findByText('83.3%')).toBeVisible()
+    expect(await screen.findByRole('link', { name: /Open flags 3 2 resolved/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
     expect(await screen.findByLabelText('Questions')).toHaveValue(20)
   })
   it('keeps limits available without any usage data', async () => {
     vi.spyOn(api, 'getStats').mockResolvedValueOnce({ perDay: [], topics: [], topFlagged: [] })
     renderWithProviders(<DashboardPage />)
     await screen.findByText('No usage data yet.')
+    expect(await screen.findByRole('link', { name: 'Indexed 5' })).toBeVisible()
+    expect(await screen.findByRole('link', { name: /Open flags 3/ })).toBeVisible()
     expect(await screen.findByLabelText('Questions')).toHaveValue(20)
   })
+  it('uses distinct ticks, singular copy and an explicit empty topics state for one question', async () => {
+    vi.spyOn(api, 'getStats').mockResolvedValueOnce({
+      perDay: [{ date: '2026-12-25', count: 1 }],
+      topics: [],
+      topFlagged: [],
+    })
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findByText('1 question in the selected range.')).toBeVisible()
+    expect(screen.getByText('No topics in this range.')).toBeVisible()
+    expect(screen.queryByText(/from — to —/)).not.toBeInTheDocument()
+    const axis = screen
+      .getByRole('img', { name: 'Questions per day' })
+      .querySelector('[aria-hidden]')
+    expect(Array.from(axis?.children ?? [], (tick) => tick.textContent)).toEqual(['1', '0'])
+    expect(screen.getByRole('heading', { name: 'Most flagged answers' })).toHaveClass(
+      'text-balance',
+    )
+  })
+  it('localizes the single-question summary and empty topics in Vietnamese', async () => {
+    localStorage.setItem('neo-lang', 'vi')
+    vi.spyOn(api, 'getStats').mockResolvedValueOnce({
+      perDay: [{ date: '2026-12-25', count: 1 }],
+      topics: [],
+      topFlagged: [],
+    })
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findByText('1 câu hỏi trong khoảng đã chọn.')).toBeVisible()
+    expect(screen.getByText('Chưa có chủ đề nào trong khoảng đã chọn.')).toBeVisible()
+  })
+
+  it('keeps an odd peak proportional to the chart scale and describes a single topic', async () => {
+    vi.spyOn(api, 'getStats').mockResolvedValueOnce({
+      perDay: [{ date: '2026-12-25', count: 3 }],
+      topics: [{ category: 'about', count: 1 }],
+      topFlagged: [],
+    })
+    renderWithProviders(<DashboardPage />)
+    expect(await screen.findByText('1 question about About club.')).toBeInTheDocument()
+    expect(screen.getByTitle('25 Dec 2026: 3').lastElementChild).toHaveStyle({ height: '75%' })
+  })
+
   it('distinguishes unavailable counts from zero', async () => {
     vi.spyOn(api, 'listDocuments').mockRejectedValueOnce(new Error('offline'))
     vi.spyOn(api, 'listFlags').mockRejectedValueOnce(new Error('offline'))

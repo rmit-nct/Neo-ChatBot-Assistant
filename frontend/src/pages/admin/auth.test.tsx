@@ -53,6 +53,7 @@ describe('admin auth', () => {
 
   it('uses theme-aware sign-in fields and offers the chat appearance controls', () => {
     renderWithProviders(<LoginPage />)
+    expect(screen.getByRole('main')).toContainElement(screen.getByLabelText('Email'))
     expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument()
     const logo = document.querySelector('img[src="/branding/nct-logo-light.png"]')
     expect(logo).toHaveClass('dark:hidden')
